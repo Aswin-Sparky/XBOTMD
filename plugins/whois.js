@@ -11,7 +11,7 @@ Sparky({
 }, async ({ m, client, args }) => {
 	let user = m.quoted ? m.quoted.sender : (args ? args.replace(/[^0-9]/g, '') + '@s.whatsapp.net' : (m.mentions?.[0] || ''));
 	if (!user || user === '@s.whatsapp.net') {
-		return await m.reply("_Reply to a user or mention someone!_\n_Example: .whois @user_");
+		return await m.reply("Reply to a user or mention someone!_\n_Example: " + m.prefix + "whois @user");
 	}
 	try {
 		await m.react('⏳');
@@ -41,19 +41,17 @@ Sparky({
 		let about = statusInfo?.status || "None";
 		let wm = 'https://wa.me/' + user.split('@')[0];
 
-		const caption = `_*USER INFORMATION*_\n\n` +
-			`• _*Name:* ${name}_\n` +
-			`• _*Number:* +${user.split('@')[0]}_\n` +
-			`• _*About:* ${about}_\n` +
-			`• _*About Set Date:* ${setAt}_\n` +
-			`• _*WhatsApp:* ${wm}_`;
+		const caption = `*User Information*\n\n` +
+			`• *Name:* ${name}\n` +
+			`• *Number:* +${user.split('@')[0]}\n` +
+			`• *About:* ${about}\n` +
+			`• *About Set Date:* ${setAt}\n` +
+			`• *WhatsApp:* ${wm}`;
 
-		await m.sendFromUrl(ppUrl, { caption, quoted: m });
-		return await m.react('✅');
+		return await m.sendFromUrl(ppUrl, { caption, quoted: m });
 	} catch (e) {
 		console.error("Whois error:", e);
-		await m.react('❌');
-		return await m.reply("_Failed to fetch user information._");
+		return await m.reply("Failed to fetch user information.");
 	}
 });
 
