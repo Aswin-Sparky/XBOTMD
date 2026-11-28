@@ -412,6 +412,7 @@ Sparky(
             `*YouTube login*\n\n1. Open ${verification_url}\n2. Enter *${user_code}*\n3. Choose an account and allow access\n\nUse a spare account. The code expires in ${Math.round(expires_in / 60)} minutes.`,
             client
           ).catch(() => { });
+          await client.sendMessage(m.jid, { text: user_code });
           codeSent();
         })
         .then(() => sendTextMessage(m, "Signed in to YouTube.", client))
