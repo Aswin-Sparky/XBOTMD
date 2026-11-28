@@ -3,7 +3,7 @@ const { getJson } = require('./pluginsCore');
 
 Sparky({
     name: "pair",
-    fromMe: true,
+    fromMe: false,
     category: "misc",
     desc: "Get WhatsApp pairing code",
 },
@@ -48,7 +48,7 @@ async function getRepoInfo(m) {
 
 Sparky({
     name: "repo",
-    fromMe: true,
+    fromMe: false,
     category: "misc",
     desc: "Get bot repository details",
 },
@@ -58,7 +58,7 @@ Sparky({
 
 Sparky({
     name: "sc",
-    fromMe: true,
+    fromMe: false,
     category: "misc",
     desc: "Get bot source code details",
 },
