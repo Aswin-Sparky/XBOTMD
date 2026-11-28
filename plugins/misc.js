@@ -1,8 +1,39 @@
-const {
-	Sparky,
-	isPublic
-} = require("../lib/");
+const { Sparky, isPublic } = require("../lib/");
 const config = require("../config.js");
+const { getJson } = require('./pluginsCore');
+
+async function getRepoInfo(m) {
+    const data = await getJson('https://api.github.com/repos/Aswin-Sparky/XBOTMD');
+    const repoInfo =
+        `*BOT REPOSITORY*\n\n` +
+        `• *Name:* ${data.name}\n` +
+        `• *Stars:* ${data.stargazers_count}\n` +
+        `• *Forks:* ${data.forks_count}\n` +
+        `• *GitHub Link:* https://github.com/Aswin-Sparky/XBOTMD\n\n` +
+        `Hey ${m.pushName || 'there'}! Don't forget to star and fork my repository!`;
+    return m.reply(repoInfo);
+}
+
+Sparky({
+    name: "repo",
+    fromMe: false,
+    category: "misc",
+    desc: "Get bot repository details",
+},
+    async ({ m }) => {
+        return await getRepoInfo(m);
+    });
+
+Sparky({
+    name: "sc",
+    fromMe: false,
+    category: "misc",
+    desc: "Get bot source code details",
+},
+    async ({ m }) => {
+        return await getRepoInfo(m);
+    });
+
 
 
 Sparky({
