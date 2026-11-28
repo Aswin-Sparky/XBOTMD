@@ -49,9 +49,7 @@ async function getYouTubeQualities(videoUrl) {
   }
 }
 
-async function downloadAndSendVideo({ m, client, videoUrl, quality, title }) {
-  await m.reply(`Downloading *${title || "video"}* in ${quality.label}... Please wait.`);
-
+async function downloadViaYtdlp({ m, client, videoUrl, quality, title }) {
   let tempDir = null;
   try {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "ytmp4-"));
@@ -116,20 +114,33 @@ async function downloadAndSendVideo({ m, client, videoUrl, quality, title }) {
         { quoted: m }
       );
     }
-  } catch (dlpErr) {
-    console.error("yt-dlp download failed, trying Innertube/SABR fallback:", dlpErr.message);
-    try {
-      const ok = await ytHelpers.sendYoutubeVideo(m, videoUrl, quality?.label || "360p", { client });
-      if (ok) return;
-      throw new Error("Innertube/SABR fallback failed");
-    } catch (fallbackErr) {
-      await m.reply("Error downloading video: " + (fallbackErr.message || dlpErr.message));
-    }
   } finally {
     if (tempDir && fs.existsSync(tempDir)) {
       try {
         fs.rmSync(tempDir, { recursive: true, force: true });
       } catch {}
+    }
+  }
+}
+
+async function downloadAndSendVideo({ m, client, videoUrl, quality, title }) {
+  const preferInnertube = (await ytEngine.isLoggedIn()) && !ytEngine.getCookieHeader();
+  if (preferInnertube) {
+    // yt-dlp lacks .ytlogin OAuth support; let sendYoutubeVideo handle Innertube + status/errors directly.
+    await ytHelpers.sendYoutubeVideo(m, videoUrl, quality?.label || "360p", { client });
+    return;
+  }
+
+  await m.reply(`Downloading *${title || "video"}* in ${quality.label}... Please wait.`);
+
+  try {
+    await downloadViaYtdlp({ m, client, videoUrl, quality, title });
+  } catch (dlpErr) {
+    console.error("yt-dlp download failed, trying Innertube/SABR fallback:", dlpErr.message);
+    try {
+      await ytHelpers.sendYoutubeVideo(m, videoUrl, quality?.label || "360p", { client });
+    } catch (fallbackErr) {
+      await m.reply("Error downloading video: " + (fallbackErr.message || dlpErr.message));
     }
   }
 }

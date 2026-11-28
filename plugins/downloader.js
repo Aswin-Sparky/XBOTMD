@@ -8,6 +8,7 @@ const {
     ytmp4Sessions,
     getYouTubeQualities,
     downloadAndSendVideo,
+    ytEngine,
 } = require("./pluginsCore");
 const config = require("../config.js");
 const lang = getString('download');
@@ -343,40 +344,60 @@ Sparky(
 
         await m.reply("Detecting available video qualities... Please wait.");
 
+        const getInnertubeQualities = async () => {
+            const ytInfo = await ytHelpers.getVideoInfo(videoUrl);
+            const ytQualities = (ytInfo?.formats || [])
+                .filter((f) => f.type === "video" && f.quality)
+                .map((f) => ({
+                    label: f.quality,
+                    height: parseInt(String(f.quality).match(/(\d+)/)?.[1] || "0", 10)
+                }))
+                .filter((q) => q.height > 0);
+            if (!ytQualities.length) {
+                throw new Error("No video formats found");
+            }
+            return {
+                title: ytInfo.title || "YouTube Video",
+                duration: ytInfo.lengthSeconds || 0,
+                thumbnail: ytInfo.thumbnail || null,
+                qualities: ytQualities
+            };
+        };
+
+        const preferInnertube = (await ytEngine.isLoggedIn()) && !ytEngine.getCookieHeader();
         let videoInfo;
-        try {
-            videoInfo = await getYouTubeQualities(videoUrl);
-        } catch (err) {
-            console.error("Failed to detect qualities via yt-dlp, trying Innertube:", err.message);
+        let lastErr;
+
+        if (preferInnertube) {
             try {
-                const ytInfo = await ytHelpers.getVideoInfo(videoUrl);
-                const ytQualities = (ytInfo?.formats || [])
-                    .filter((f) => f.type === "video" && f.quality)
-                    .map((f) => ({
-                        label: f.quality,
-                        height: parseInt(String(f.quality).match(/(\d+)/)?.[1] || "0", 10)
-                    }))
-                    .filter((q) => q.height > 0);
-                if (ytQualities.length) {
-                    videoInfo = {
-                        title: ytInfo.title || "YouTube Video",
-                        duration: ytInfo.lengthSeconds || 0,
-                        thumbnail: ytInfo.thumbnail || null,
-                        qualities: ytQualities
-                    };
-                }
+                videoInfo = await getInnertubeQualities();
             } catch (ytInfoErr) {
-                console.error("Innertube quality detection failed:", ytInfoErr.message);
+                lastErr = ytInfoErr;
+                console.error("Innertube quality detection failed, trying yt-dlp:", ytInfoErr.message);
+                try {
+                    videoInfo = await getYouTubeQualities(videoUrl);
+                } catch (err) {
+                    lastErr = ytInfoErr;
+                    console.error("yt-dlp quality detection failed:", err.message);
+                }
             }
-            if (!videoInfo) {
-                return await downloadAndSendVideo({
-                    m,
-                    client,
-                    videoUrl,
-                    quality: { label: "720p", height: 720 },
-                    title: "YouTube Video"
-                });
+        } else {
+            try {
+                videoInfo = await getYouTubeQualities(videoUrl);
+            } catch (err) {
+                lastErr = err;
+                console.error("Failed to detect qualities via yt-dlp, trying Innertube:", err.message);
+                try {
+                    videoInfo = await getInnertubeQualities();
+                } catch (ytInfoErr) {
+                    lastErr = ytInfoErr;
+                    console.error("Innertube quality detection failed:", ytInfoErr.message);
+                }
             }
+        }
+
+        if (!videoInfo) {
+            return await m.reply(ytHelpers.failureText(lastErr));
         }
 
         const { title, duration, thumbnail, qualities } = videoInfo;

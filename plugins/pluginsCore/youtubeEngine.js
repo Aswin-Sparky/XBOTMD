@@ -325,7 +325,7 @@ async function innertubeFor(clientKey, credentials = null, profile = null) {
       innertube.session.on("update-credentials", ({ credentials: fresh }) => {
         auth.saveCredentials(fresh).catch((err) => console.error("[youtube] saving refreshed login failed:", err.message));
       });
-      await innertube.session.signIn(credentials);
+      await innertube.session.signIn({ ...credentials });
     }
     return innertube;
   })();
@@ -352,11 +352,11 @@ async function withClients(fn) {
   if (Date.now() < ipBlockedUntil) throw ipBlockedError();
   const credentials = await auth.getCredentials();
   const attempts = [];
-  if (!credentials || Date.now() > anonBlockedUntil) {
-    for (const client of ANON_CLIENTS) attempts.push({ label: client, client });
-  }
   if (credentials) {
     for (const profile of await tvProfiles()) attempts.push({ label: `${profile.name} (login)`, client: "TV", credentials, profile });
+  }
+  if (!credentials || Date.now() > anonBlockedUntil) {
+    for (const client of ANON_CLIENTS) attempts.push({ label: client, client });
   }
 
   const failures = [];
