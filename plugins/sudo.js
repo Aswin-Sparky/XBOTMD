@@ -18,7 +18,7 @@ Sparky(
                     if (typeof evaled !== "string") evaled = util.inspect(evaled);
                     await m.reply(`\`\`\`${evaled}\`\`\``);
                 } catch (err) {
-                    await m.reply(`_${util.format(err)}_`);
+                    await m.reply(`${util.format(err)}`);
                 }
             }
         } catch (e) {
@@ -35,7 +35,7 @@ Sparky(
         desc: "Tag yourself"
     },
     async ({ m }) => {
-        await m.sendMsg(m.jid, `_@${m.sender.split("@")[0]}_`, { mentions: [m.sender] });
+        await m.sendMsg(m.jid, `@${m.sender.split("@")[0]}`, { mentions: [m.sender] });
     }
 );
 
@@ -49,9 +49,9 @@ Sparky(
     async ({ client, m, args }) => {
         try {
             args = args || m.quoted?.text;
-            if (!args) return await m.reply('_Need Name!*\n*Example: setname S P A R K Y._');
+            if (!args) return await m.reply('Need Name!\n*Example: setname S P A R K Y.*');
             await client.updateProfileName(args);
-            await m.reply('_Profile name updated_');
+            await m.reply('Profile name updated');
         } catch (e) {
             console.error(e);
         }
@@ -68,9 +68,9 @@ Sparky(
     async ({ client, m, args }) => {
         try {
             args = args || m.quoted?.text;
-            if (!args) return await m.reply('_Need Status!*\n*Example: setbio Hey there! I am using WhatsApp._');
+            if (!args) return await m.reply('Need Status!\n*Example: setbio Hey there! I am using WhatsApp.*');
             await client.updateProfileStatus(args);
-            await m.reply('_Profile status updated_');
+            await m.reply('Profile status updated');
         } catch (e) {
             console.error(e);
         }
@@ -88,7 +88,7 @@ Sparky(
         try {
             let jid = m.quoted?.sender || m.jid;
             await client.updateBlockStatus(jid, "unblock");
-            return await m.reply("_unblocked_");
+            return await m.reply("unblocked");
         } catch (e) {
             console.error(e);
         }
@@ -106,7 +106,7 @@ Sparky(
         try {
             let jid = m.quoted?.sender || m.jid;
             await client.updateBlockStatus(jid, "block");
-            return await m.reply("_blocked_");
+            return await m.reply("blocked");
         } catch (e) {
             console.error(e);
         }
@@ -123,10 +123,10 @@ Sparky(
     async ({ m, client }) => {
         try {
             if (!m.quoted || (!m.quoted.message?.imageMessage))
-                return await m.reply("_Reply to an Image_");
+                return await m.reply("Reply to an Image");
             let media = await m.quoted.download();
             await updatefullpp(m.user, media, client);
-            return await m.reply("_Profile Picture Updated_");
+            return await m.reply("Profile Picture Updated");
         } catch (e) {
             console.error(e);
         }

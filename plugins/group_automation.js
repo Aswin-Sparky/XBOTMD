@@ -41,40 +41,40 @@ Sparky(
     category: "group",
   },
   async ({ m, client, args }) => {
-    if (!m.isGroup) return await m.reply("_This command only works in groups!_");
+    if (!m.isGroup) return await m.reply("This command only works in groups!");
     if (!m.sudo && !(await m.isAdmin(m.sender))) {
-      return await m.reply("_You must be an admin to use this command!_");
+      return await m.reply("You must be an admin to use this command!");
     }
 
     const match = (args || "").trim().toLowerCase();
     if (!match) {
       return await m.reply(
-        `_*Wrong format!*_\n_\`${m.prefix}automute 22 00\` (For 10 PM)_\n_\`${m.prefix}automute 06 00\` (For 6 AM)_\n_\`${m.prefix}automute off\`_`
+        `*Wrong format!*\n\`${m.prefix}automute 22 00\` (For 10 PM)\n\`${m.prefix}automute 06 00\` (For 6 AM)\n\`${m.prefix}automute off\``
       );
     }
 
     if (match === "off") {
       await delAutoMute(m.jid);
-      return await m.reply("_*Automute has been disabled in this group.*_");
+      return await m.reply("*Automute has been disabled in this group.*");
     }
 
     if (match.includes("am") || match.includes("pm")) {
-      return await m.reply("_Time must be in 24-hour HH MM format! (e.g. 22 00)_");
+      return await m.reply("Time must be in 24-hour HH MM format! (e.g. 22 00)");
     }
 
     const mregex = /^([01]?[0-9]|2[0-3])\s+([0-5]?[0-9])$/;
     const timeMatch = match.match(mregex);
     if (!timeMatch) {
       return await m.reply(
-        `_*Wrong format!*_\n_\`${m.prefix}automute 22 00\` (For 10 PM)_\n_\`${m.prefix}automute 06 00\` (For 6 AM)_`
+        `*Wrong format!*\n\`${m.prefix}automute 22 00\` (For 10 PM)\n\`${m.prefix}automute 06 00\` (For 6 AM)`
       );
     }
 
-    if (!m.botIsAdmin) return await m.reply("_I'm not an admin in this group!_");
+    if (!m.botIsAdmin) return await m.reply("I'm not an admin in this group!");
 
     const formattedTime = `${timeMatch[1].padStart(2, '0')} ${timeMatch[2].padStart(2, '0')}`;
     await setAutoMute(m.jid, formattedTime);
-    return await m.reply(`_*Group will auto mute daily at ${tConvert(formattedTime)}*_`);
+    return await m.reply(`*Group will auto mute daily at ${tConvert(formattedTime)}*`);
   }
 );
 
@@ -87,40 +87,40 @@ Sparky(
     category: "group",
   },
   async ({ m, client, args }) => {
-    if (!m.isGroup) return await m.reply("_This command only works in groups!_");
+    if (!m.isGroup) return await m.reply("This command only works in groups!");
     if (!m.sudo && !(await m.isAdmin(m.sender))) {
-      return await m.reply("_You must be an admin to use this command!_");
+      return await m.reply("You must be an admin to use this command!");
     }
 
     const match = (args || "").trim().toLowerCase();
     if (!match) {
       return await m.reply(
-        `_*Wrong format!*_\n_\`${m.prefix}autounmute 06 00\` (For 6 AM)_\n_\`${m.prefix}autounmute 22 00\` (For 10 PM)_\n_\`${m.prefix}autounmute off\`_`
+        `*Wrong format!*\n\`${m.prefix}autounmute 06 00\` (For 6 AM)\n\`${m.prefix}autounmute 22 00\` (For 10 PM)\n\`${m.prefix}autounmute off\``
       );
     }
 
     if (match === "off") {
       await delAutounMute(m.jid);
-      return await m.reply("_*Auto unmute has been disabled in this group.*_");
+      return await m.reply("*Auto unmute has been disabled in this group.*");
     }
 
     if (match.includes("am") || match.includes("pm")) {
-      return await m.reply("_Time must be in 24-hour HH MM format! (e.g. 06 00)_");
+      return await m.reply("Time must be in 24-hour HH MM format! (e.g. 06 00)");
     }
 
     const mregex = /^([01]?[0-9]|2[0-3])\s+([0-5]?[0-9])$/;
     const timeMatch = match.match(mregex);
     if (!timeMatch) {
       return await m.reply(
-        `_*Wrong format!*_\n_\`${m.prefix}autounmute 06 00\` (For 6 AM)_\n_\`${m.prefix}autounmute 22 00\` (For 10 PM)_`
+        `*Wrong format!*\n\`${m.prefix}autounmute 06 00\` (For 6 AM)\n\`${m.prefix}autounmute 22 00\` (For 10 PM)`
       );
     }
 
-    if (!m.botIsAdmin) return await m.reply("_I'm not an admin in this group!_");
+    if (!m.botIsAdmin) return await m.reply("I'm not an admin in this group!");
 
     const formattedTime = `${timeMatch[1].padStart(2, '0')} ${timeMatch[2].padStart(2, '0')}`;
     await setAutounMute(m.jid, formattedTime);
-    return await m.reply(`_*Group will auto open daily at ${tConvert(formattedTime)}*_`);
+    return await m.reply(`*Group will auto open daily at ${tConvert(formattedTime)}*`);
   }
 );
 
@@ -133,16 +133,16 @@ Sparky(
     category: "group",
   },
   async ({ m, client }) => {
-    if (!m.isGroup) return await m.reply("_This command only works in groups!_");
+    if (!m.isGroup) return await m.reply("This command only works in groups!");
     if (!m.sudo && !(await m.isAdmin(m.sender))) {
-      return await m.reply("_You must be an admin to use this command!_");
+      return await m.reply("You must be an admin to use this command!");
     }
 
     const mutes = await getAutoMute(m.jid);
     const unmutes = await getAutounMute(m.jid);
 
     if ((!mutes || mutes.length === 0) && (!unmutes || unmutes.length === 0)) {
-      return await m.reply("_No scheduled mutes or unmutes found for this group!_");
+      return await m.reply("No scheduled mutes or unmutes found for this group!");
     }
 
     const groupMeta = await client.groupMetadata(m.jid).catch(() => ({ subject: "Current Group" }));
@@ -150,13 +150,13 @@ Sparky(
     if (mutes && mutes.length > 0) {
       msg += `*➥ Mute:* ${tConvert(mutes[0].time)}\n`;
     } else {
-      msg += `*➥ Mute:* _Not set_\n`;
+      msg += `*➥ Mute:* Not set\n`;
     }
 
     if (unmutes && unmutes.length > 0) {
       msg += `*➥ Unmute:* ${tConvert(unmutes[0].time)}\n`;
     } else {
-      msg += `*➥ Unmute:* _Not set_\n`;
+      msg += `*➥ Unmute:* Not set\n`;
     }
 
     return await m.reply(msg.trim());
@@ -177,15 +177,15 @@ Sparky(
     const sha = getStickerSha(quotedMsg);
 
     if (!cmdText || !sha) {
-      return await m.reply(`_Reply to a sticker with command_\n_Example: *${m.prefix}stickcmd kick*_`);
+      return await m.reply(`Reply to a sticker with command\nExample: *${m.prefix}stickcmd kick*`);
     }
 
     try {
       await stickCmd(sha, cmdText);
-      return await m.reply(`_Sticked command "${cmdText}" to this sticker!_`);
+      return await m.reply(`Sticked command "${cmdText}" to this sticker!`);
     } catch (err) {
       console.error("stickCmd error:", err);
-      return await m.reply("_Failed to bind command to sticker._");
+      return await m.reply("Failed to bind command to sticker.");
     }
   }
 );
@@ -205,19 +205,19 @@ Sparky(
 
     if (sha) {
       const deleted = await unstickCmd(sha);
-      if (deleted) return await m.reply("_Successfully removed sticker from commands!_");
+      if (deleted) return await m.reply("Successfully removed sticker from commands!");
       if (match) {
         const deleted2 = await unstickCmd(match);
-        if (deleted2) return await m.reply(`_Removed "${match}" from sticked commands!_`);
+        if (deleted2) return await m.reply(`Removed "${match}" from sticked commands!`);
       }
-      return await m.reply("_No sticked command found for this sticker!_");
+      return await m.reply("No sticked command found for this sticker!");
     } else if (match) {
       const deleted = await unstickCmd(match);
-      if (deleted) return await m.reply(`_Successfully removed "${match}" from sticked commands!_`);
-      return await m.reply("_No such sticked command found!_");
+      if (deleted) return await m.reply(`Successfully removed "${match}" from sticked commands!`);
+      return await m.reply("No such sticked command found!");
     }
 
-    return await m.reply(`_Need command name or reply to a sticker!_\n_Example: *${m.prefix}unstick kick*_`);
+    return await m.reply(`Need command name or reply to a sticker!\nExample: *${m.prefix}unstick kick*`);
   }
 );
 
@@ -232,11 +232,11 @@ Sparky(
   async ({ m }) => {
     const sticks = await getSticks();
     if (!sticks || sticks.length === 0) {
-      return await m.reply("_No sticked commands found!_");
+      return await m.reply("No sticked commands found!");
     }
 
     const list = sticks.map((s, i) => `${i + 1}. *${s.command}*`).join("\n");
-    return await m.reply(`_*Stickified Commands:*_\n\n${list}`);
+    return await m.reply(`*Stickified Commands:*\n\n${list}`);
   }
 );
 

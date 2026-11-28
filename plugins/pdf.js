@@ -18,7 +18,7 @@ Sparky(
     const filePath = path.join(os.tmpdir(), `xbot_pdf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.pdf`);
     try {
       if (!pdfStore[m.jid] || pdfStore[m.jid].length === 0) {
-        return m.reply("_No images stored_");
+        return m.reply("No images stored");
       }
 
       await m.react("⏳");
@@ -59,7 +59,7 @@ Sparky(
     } catch (err) {
       console.log(err);
       await m.react("❌");
-      m.reply("_Error creating PDF_");
+      m.reply("Error creating PDF");
     } finally {
       await removeFiles([filePath]);
     }
@@ -75,7 +75,7 @@ Sparky(
   },
   async ({ m }) => {
     if (!m.quoted || !m.quoted.message.imageMessage) {
-      return m.reply("_Reply to an image_");
+      return m.reply("Reply to an image");
     }
 
     await m.react("⏳");
@@ -83,7 +83,7 @@ Sparky(
     if (!pdfStore[m.jid]) pdfStore[m.jid] = [];
     pdfStore[m.jid].push({ type: "image", content: buffer });
     await m.react("🍻");
-    m.reply(`_Image added: ${pdfStore[m.jid].length}_`);
+    m.reply(`Image added: ${pdfStore[m.jid].length}`);
   }
 );
 
@@ -96,10 +96,10 @@ Sparky(
   },
   async ({ m }) => {
     const text = m.quoted?.text || m.text.split(" ").slice(1).join(" ");
-    if (!text) return m.reply("_Provide or reply to text_");
+    if (!text) return m.reply("Provide or reply to text");
     if (!pdfStore[m.jid]) pdfStore[m.jid] = [];
     pdfStore[m.jid].push({ type: "text", content: text });
-    m.reply(`_Text added: ${pdfStore[m.jid].length}_`);
+    m.reply(`Text added: ${pdfStore[m.jid].length}`);
   }
 );
 
@@ -113,6 +113,6 @@ Sparky(
   },
   async ({ m }) => {
     pdfStore[m.jid] = [];
-    m.reply("_Cleared stored images for PDF_");
+    m.reply("Cleared stored images for PDF");
   }
 );

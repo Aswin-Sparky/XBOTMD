@@ -90,7 +90,7 @@ async function listedVideo(repliedText, n) {
 async function runSearch(m, client, query, footer, sessionType, errorLabel) {
   let searchMsg;
   try {
-    searchMsg = await sendTextMessage(m, "_Searching YouTube..._", client);
+    searchMsg = await sendTextMessage(m, "Searching YouTube...", client);
     const results = await searchYoutube(query, 10);
 
     if (!results || results.length === 0) {
@@ -116,7 +116,7 @@ async function runSearch(m, client, query, footer, sessionType, errorLabel) {
     }
   } catch (error) {
     console.error(errorLabel, error);
-    await sendTextMessage(m, "_Search failed. Please try again later._", client);
+    await sendTextMessage(m, "Search failed. Please try again later.", client);
   }
 }
 
@@ -202,7 +202,7 @@ Sparky(
     if (!query) {
       return await sendTextMessage(
         m,
-        `_Please provide a search query!_\n_Example: ${helpPrefix()}song faded alan walker_`,
+        `Please provide a search query!\nExample: ${helpPrefix()}song faded alan walker`,
         client
       );
     }
@@ -226,7 +226,7 @@ Sparky(
     if (!query) {
       return await sendTextMessage(
         m,
-        `_Please provide a search query!_\n_Example: ${helpPrefix()}yts ncs music_`,
+        `Please provide a search query!\nExample: ${helpPrefix()}yts ncs music`,
         client
       );
     }
@@ -249,14 +249,14 @@ Sparky(
     if (!url) {
       return await sendTextMessage(
         m,
-        `_Please provide a valid YouTube link!_\n_Example: ${helpPrefix()}ytv https://youtube.com/watch?v=xxxxx_`,
+        `Please provide a valid YouTube link!\nExample: ${helpPrefix()}ytv https://youtube.com/watch?v=xxxxx`,
         client
       );
     }
 
     let infoMsg;
     try {
-      infoMsg = await sendTextMessage(m, "_Fetching video info..._", client);
+      infoMsg = await sendTextMessage(m, "Fetching video info...", client);
       const info = await getVideoInfo(url);
       assertWithinLimits(info);
 
@@ -299,7 +299,7 @@ Sparky(
     if (!url) {
       return await sendTextMessage(
         m,
-        `_Please provide a valid YouTube link!_\n_Example: ${helpPrefix()}video https://youtube.com/watch?v=xxxxx 720p_`,
+        `Please provide a valid YouTube link!\nExample: ${helpPrefix()}video https://youtube.com/watch?v=xxxxx 720p`,
         client
       );
     }
@@ -320,7 +320,7 @@ Sparky(
     if (!input) {
       return await sendTextMessage(
         m,
-        `_Please provide a song name or link!_\n_Example: ${helpPrefix()}yta faded alan walker_`,
+        `Please provide a song name or link!\nExample: ${helpPrefix()}yta faded alan walker`,
         client
       );
     }
@@ -330,7 +330,7 @@ Sparky(
 
     let searchMsg;
     try {
-      searchMsg = await sendTextMessage(m, "_Searching..._", client);
+      searchMsg = await sendTextMessage(m, "Searching...", client);
       const results = await searchYoutube(input, 1);
       if (!results || results.length === 0) {
         return await editTextMessage(m, searchMsg, "_No results found!_", client);
@@ -339,7 +339,7 @@ Sparky(
     } catch (error) {
       console.error("yta error:", error);
       if (searchMsg?.key) await editTextMessage(m, searchMsg, "_Download failed!_", client);
-      else await sendTextMessage(m, "_Download failed. Please try again._", client);
+      else await sendTextMessage(m, "Download failed. Please try again.", client);
     }
   }
 );
@@ -356,7 +356,7 @@ Sparky(
     if (!input) {
       return await sendTextMessage(
         m,
-        `_Please provide a song name or link!_\n_Example: ${helpPrefix()}play faded alan walker_`,
+        `Please provide a song name or link!\nExample: ${helpPrefix()}play faded alan walker`,
         client
       );
     }
@@ -366,7 +366,7 @@ Sparky(
 
     let searchMsg;
     try {
-      searchMsg = await sendTextMessage(m, "_Searching..._", client);
+      searchMsg = await sendTextMessage(m, "Searching...", client);
       const results = await searchYoutube(input, 1);
 
       if (!results || results.length === 0) {
@@ -379,7 +379,7 @@ Sparky(
     } catch (error) {
       console.error("Play error:", error);
       if (searchMsg?.key) await editTextMessage(m, searchMsg, "_Download failed!_", client);
-      else await sendTextMessage(m, "_Download failed. Please try again._", client);
+      else await sendTextMessage(m, "Download failed. Please try again.", client);
     }
   }
 );
@@ -395,12 +395,12 @@ Sparky(
     const arg = (args || "").trim().toLowerCase();
     const loggedIn = await ytEngine.isLoggedIn();
     if (arg === "status") {
-      return await sendTextMessage(m, loggedIn ? "_Signed in to YouTube._" : "_Not signed in to YouTube._", client);
+      return await sendTextMessage(m, loggedIn ? "Signed in to YouTube." : "Not signed in to YouTube.", client);
     }
     if (loggedIn && arg !== "force") {
       return await sendTextMessage(
         m,
-        `_Already signed in._\n_${helpPrefix()}ytlogout to sign out, ${helpPrefix()}ytlogin force to sign in again._`,
+        `Already signed in.\n${helpPrefix()}ytlogout to sign out, ${helpPrefix()}ytlogin force to sign in again.`,
         client
       );
     }
@@ -409,13 +409,13 @@ Sparky(
         .login(async ({ verification_url, user_code, expires_in }) => {
           await sendTextMessage(
             m,
-            `*YouTube login*\n\n1. Open ${verification_url}\n2. Enter *${user_code}*\n3. Choose an account and allow access\n\n_Use a spare account. The code expires in ${Math.round(expires_in / 60)} minutes._`,
+            `*YouTube login*\n\n1. Open ${verification_url}\n2. Enter *${user_code}*\n3. Choose an account and allow access\n\nUse a spare account. The code expires in ${Math.round(expires_in / 60)} minutes.`,
             client
           ).catch(() => { });
           codeSent();
         })
-        .then(() => sendTextMessage(m, "_Signed in to YouTube._", client))
-        .catch((error) => sendTextMessage(m, `_YouTube login failed: ${error.message}_`, client))
+        .then(() => sendTextMessage(m, "Signed in to YouTube.", client))
+        .catch((error) => sendTextMessage(m, `YouTube login failed: ${error.message}`, client))
         .catch(() => { })
         .finally(codeSent);
     });
@@ -431,7 +431,7 @@ Sparky(
   },
   async ({ m, client }) => {
     await ytEngine.logout();
-    await sendTextMessage(m, "_Signed out of YouTube._", client);
+    await sendTextMessage(m, "Signed out of YouTube.", client);
   }
 );
 
@@ -457,39 +457,39 @@ Sparky(
 
     if (session?.type === "song" || (repliedText.includes("YouTube Search Results") && repliedText.includes("to download audio"))) {
       if (selectedNumber < 1 || selectedNumber > 10) {
-        return await sendTextMessage(m, "_Please select a number between 1-10_", client);
+        return await sendTextMessage(m, "Please select a number between 1-10", client);
       }
       try {
         const video = session?.items?.[selectedNumber - 1] || (await listedVideo(repliedText, selectedNumber));
-        if (!video) return await sendTextMessage(m, "_Invalid selection!_", client);
+        if (!video) return await sendTextMessage(m, "Invalid selection!", client);
 
-        const status = await sendTextMessage(m, `_Downloading *${video.title}*..._`, client);
+        const status = await sendTextMessage(m, `Downloading *${video.title}*...`, client);
         await runInChatQueue(m.jid, () => sendYoutubeAudio(m, video.url, { status, client }));
       } catch (error) {
         console.error("Song selection error:", error);
-        await sendTextMessage(m, "_Failed to process your selection._", client);
+        await sendTextMessage(m, "Failed to process your selection.", client);
       }
       return;
     }
 
     if (session?.type === "yts" || (repliedText.includes("YouTube Search Results") && repliedText.includes("see video details"))) {
       if (selectedNumber < 1 || selectedNumber > 10) {
-        return await sendTextMessage(m, "_Please select a number between 1-10_", client);
+        return await sendTextMessage(m, "Please select a number between 1-10", client);
       }
       try {
         const video = session?.items?.[selectedNumber - 1] || (await listedVideo(repliedText, selectedNumber));
-        if (!video) return await sendTextMessage(m, "_Invalid selection!_", client);
+        if (!video) return await sendTextMessage(m, "Invalid selection!", client);
         await sendVideoDetails(m, client, video);
       } catch (error) {
         console.error("YTS video info error:", error);
-        await sendTextMessage(m, "_Failed to fetch video info._", client);
+        await sendTextMessage(m, "Failed to fetch video info.", client);
       }
       return;
     }
 
     if (session?.type === "details" || (repliedText.includes("Reply with:") && /\*\s*1\.\*?\s*Audio|1\.\s*Audio/i.test(repliedText))) {
       if (selectedNumber !== 1 && selectedNumber !== 2) {
-        return await sendTextMessage(m, "_Please select 1 for Audio or 2 for Video_", client);
+        return await sendTextMessage(m, "Please select 1 for Audio or 2 for Video", client);
       }
       const url = session?.url || youtubeUrlFrom(repliedText.match(/\*URL:\*\s*(https?:\/\/\S+)/m)?.[1]);
       if (!url) return;
@@ -506,7 +506,7 @@ Sparky(
       if (session?.options?.length) {
         const selected = session.options[selectedNumber - 1];
         if (!selected) {
-          return await sendTextMessage(m, "_Invalid quality selection!_", client);
+          return await sendTextMessage(m, "Invalid quality selection!", client);
         }
         const targetUrl = session.url || watchUrl(session.videoId);
         if (selected.audio) {
@@ -520,13 +520,13 @@ Sparky(
       const lines = repliedText.split("\n").map(stripItalics);
       const videoId = lines.map((line) => line.match(/^\(([\w-]{11})\)$/)?.[1]).find(Boolean);
       if (!videoId) {
-        return await sendTextMessage(m, "_Failed to retrieve video ID._", client);
+        return await sendTextMessage(m, "Failed to retrieve video ID.", client);
       }
       const url = watchUrl(videoId);
       const qualityLines = lines.filter((line) => line.match(/^\*\d+\./));
       const selectedLine = qualityLines[selectedNumber - 1];
       if (!selectedLine) {
-        return await sendTextMessage(m, "_Invalid quality selection!_", client);
+        return await sendTextMessage(m, "Invalid quality selection!", client);
       }
       if (selectedLine.includes("Audio Only")) {
         await runInChatQueue(m.jid, () => sendYoutubeAudio(m, url, { asDocument: true, best: true, client }));

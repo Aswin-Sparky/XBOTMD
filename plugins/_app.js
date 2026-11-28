@@ -32,19 +32,19 @@ Sparky({
 
     if (action && action !== "now" && action !== "check") {
         return await m.reply(
-            `*_Update Command Usage_*\n\n` +
-            `• _${prefix}update — Check for available updates_\n` +
-            `• _${prefix}update now — Apply available updates_`
+            `*Update Command Usage*\n\n` +
+            `• ${prefix}update — Check for available updates\n` +
+            `• ${prefix}update now — Apply available updates`
         );
     }
 
     try {
-        await m.reply("_Checking GitHub for updates..._");
+        await m.reply("Checking GitHub for updates...");
         const check = await app.checkForUpdates();
 
         if (!check.ok) {
             return await m.reply(
-                `*_Update check failed (${app.platform})_*\n\n_${check.error || "Unknown error occurred while checking for updates."}_`
+                `*Update check failed (${app.platform})*\n\n${check.error || "Unknown error occurred while checking for updates."}`
             );
         }
 
@@ -69,22 +69,22 @@ Sparky({
         const latestInfo = `v${check.latestVersion} (${latestCommitLabel})`;
 
         let updateSummary =
-            `*_New updates available!_*\n\n` +
-            `• _*Platform:* ${app.platform}_\n` +
-            `• _*Branch:* ${check.branch || "main"}_\n` +
-            `• _*Installed commit:* ${currInfo}_\n` +
-            `• _*Latest GitHub commit:* ${latestInfo}_\n\n` +
+            `*New updates available!*\n\n` +
+            `• *Platform:* ${app.platform}\n` +
+            `• *Branch:* ${check.branch || "main"}\n` +
+            `• *Installed commit:* ${currInfo}\n` +
+            `• *Latest GitHub commit:* ${latestInfo}\n\n` +
             formatCommits(check.commits);
 
         if (action !== "now") {
             return await m.reply(
-                updateSummary + `\n_Use '${prefix}update now' to update the bot._`
+                updateSummary + `\nUse '${prefix}update now' to update the bot.`
             );
         }
 
-        await m.reply(`_*New update detected! Updating on ${app.platform}... Please wait.*_`);
+        await m.reply(`*New update detected! Updating on ${app.platform}... Please wait.*`);
         const result = await app.applyUpdate(check);
-        await m.reply(result.message || "_Update finished._");
+        await m.reply(result.message || "Update finished.");
 
         if (result.ok && result.restarting) {
             if (app.platform === "KOYEB" || app.platform === "RENDER") {
@@ -95,7 +95,7 @@ Sparky({
                         const status = await app.deploymentInfo();
                         if (status && ["STARTING", "BUILD_IN_PROGRESS", "DEPLOYING", "UPDATE_IN_PROGRESS"].includes(String(status).toUpperCase())) {
                             clearInterval(timer);
-                            await m.reply(`_*Cloud deployment status: ${status}*_`).catch(() => { });
+                            await m.reply(`*Cloud deployment status: ${status}*`).catch(() => { });
                             return;
                         }
                     } catch { }
@@ -110,7 +110,7 @@ Sparky({
         }
     } catch (err) {
         console.error("[Update Command Error]:", err);
-        return await m.reply(`*_Update failed:_* _${err?.message || "Unexpected error"}_`);
+        return await m.reply(`*Update failed:* ${err?.message || "Unexpected error"}`);
     }
 });
 
@@ -120,7 +120,7 @@ Sparky({
     desc: "Show current deployment platform",
     category: "app",
 }, async ({ m }) => {
-    return await m.reply(`_*Platform Information*_\n\n• _*Server:* ${app.platform}_`);
+    return await m.reply(`*Platform Information*\n\n• *Server:* ${app.platform}`);
 });
 
 Sparky({
@@ -178,7 +178,7 @@ Sparky({
         if (!args) return await m.reply(lang.GETVAR_ALERT.replace("{}", m.prefix));
         const getVariables = await app.getVars();
         const vars = getVariables.find(i => i.key === args.toUpperCase());
-        return await m.reply(`_${vars.key}: ${vars.value}_`);
+        return await m.reply(`${vars.key}: ${vars.value}`);
     });
 
 
@@ -218,9 +218,9 @@ Sparky({
             } catch (e) {
                 console.error("Failed to setVar WORK_TYPE:", e.message);
             }
-            return await m.reply(`_Mode successfully changed to: ${newMode}_`);
+            return await m.reply(`Mode successfully changed to: ${newMode}`);
         } else {
-            return await m.reply(`_*Mode manager*_\n_Current mode: ${config.WORK_TYPE || "public"}_\n_Use .mode public/private_`);
+            return await m.reply(`*Mode manager*\nCurrent mode: ${config.WORK_TYPE || "public"}\nUse .mode public/private`);
         }
     });
 
@@ -243,8 +243,8 @@ Sparky({
     desc: "Settings Configuration",
     category: "downloader",
 }, async ({ m }) => {
-    const menu = settingsMenu.map((e, i) => `_${i + 1}. ${e.title}_`).join("\n");
-    const sent = await m.reply(`*Settings Configuration Menu*\n\n${menu}\n\n_Reply with a number to continue._`);
+    const menu = settingsMenu.map((e, i) => `${i + 1}. ${e.title}`).join("\n");
+    const sent = await m.reply(`*Settings Configuration Menu*\n\n${menu}\n\nReply with a number to continue.`);
     settingsContext = { step: "menu", sender: m.sender, quotedId: sent.key.id };
 });
 
@@ -260,19 +260,19 @@ Sparky({
 
         if (selected.env_var === "WORK_TYPE") {
             const currentMode = (config.WORK_TYPE || "public").toLowerCase().trim();
-            const modeOptions = ["public", "private"].map((s, i) => `_${i + 1}. ${s}_`).join("\n");
+            const modeOptions = ["public", "private"].map((s, i) => `${i + 1}. ${s}`).join("\n");
             const sent = await m.reply(
-                `*_${selected.title}_*\n\n_Current mode: ${currentMode}_\n\n_Reply with a number to update the mode._\n\n${modeOptions}`
+                `*${selected.title}*\n\nCurrent mode: ${currentMode}\n\nReply with a number to update the mode.\n\n${modeOptions}`
             );
             settingsContext = { step: "mode", sender: m.sender, quotedId: sent.key.id, title: selected.title, env_var: selected.env_var };
             return;
         }
 
         const currentStatus = config[selected.env_var] ? "on" : "off";
-        const statusOptions = ["on", "off"].map((s, i) => `_${i + 1}. ${s}_`).join("\n");
+        const statusOptions = ["on", "off"].map((s, i) => `${i + 1}. ${s}`).join("\n");
 
         const sent = await m.reply(
-            `*_${selected.title}_*\n\n_Current status: ${currentStatus}_\n\n_Reply with a number to update the status._\n\n${statusOptions}`
+            `*${selected.title}*\n\nCurrent status: ${currentStatus}\n\nReply with a number to update the status.\n\n${statusOptions}`
         );
 
         settingsContext = { step: "status", sender: m.sender, quotedId: sent.key.id, title: selected.title, env_var: selected.env_var };
@@ -287,7 +287,7 @@ Sparky({
         try { await setData("bot", mode, "true", "WORK_TYPE"); } catch (e) { }
         try { await app.setVar("WORK_TYPE", mode, m); } catch (e) { }
 
-        await m.reply(`_${settingsContext.title} set to: ${mode}._`);
+        await m.reply(`${settingsContext.title} set to: ${mode}.`);
         settingsContext = null;
     }
 
@@ -300,7 +300,7 @@ Sparky({
         process.env[settingsContext.env_var] = boolStr;
         await app.setVar(settingsContext.env_var, boolStr);
 
-        await m.reply(`_${settingsContext.title} ${status === "on" ? "enabled." : "disabled."}_`);
+        await m.reply(`${settingsContext.title} ${status === "on" ? "enabled." : "disabled."}`);
 
         settingsContext = null;
     }
@@ -318,13 +318,13 @@ Sparky({
             (m.mentions.length > 0 ? m.mentions[0].split("@")[0] : "") ||
             (args[0] ? args[0] : "");
 
-        if (!newSudo) return await m.reply("_Need reply/mention/number_");
+        if (!newSudo) return await m.reply("Need reply/mention/number");
 
         newSudo = newSudo.replace(/[^0-9]/g, "");
 
         let oldSudo = config.SUDO?.split(",") || [];
         if (oldSudo.includes(newSudo)) {
-            return await m.reply("_User is already a sudo_");
+            return await m.reply("User is already a sudo");
         }
 
         oldSudo.push(newSudo);
@@ -352,13 +352,13 @@ Sparky({
             ((m.mentions?.length ?? 0) > 0 ? m.mentions[0].split("@")[0] : "") ||
             (args[0] ? args[0] : "");
 
-        if (!delSudo) return await m.reply("_Need reply/mention/number_");
+        if (!delSudo) return await m.reply("Need reply/mention/number");
 
         delSudo = delSudo.replace(/[^0-9]/g, "");
 
         let oldSudo = config.SUDO?.split(",") || [];
         if (!oldSudo.includes(delSudo)) {
-            return await m.reply("_User is not a sudo_");
+            return await m.reply("User is not a sudo");
         }
 
         oldSudo = oldSudo.filter(num => num !== delSudo);
@@ -382,13 +382,13 @@ Sparky({
         let sudoList = config.SUDO?.split(",").filter(x => x.trim() !== "") || [];
 
         if (sudoList.length === 0) {
-            return await m.reply("_No sudo users found_");
+            return await m.reply("No sudo users found");
         }
 
         let mentionList = sudoList.map(num => `${num}@s.whatsapp.net`);
-        let textList = sudoList.map((num, i) => `• _*${i + 1}.* ${num}_`).join("\n");
+        let textList = sudoList.map((num, i) => `• *${i + 1}.* ${num}`).join("\n");
 
-        await m.reply(`_*Current SUDO Users:*_\n\n${textList}`, {
+        await m.reply(`*Current SUDO Users:*\n\n${textList}`, {
             mentions: mentionList
         });
     });

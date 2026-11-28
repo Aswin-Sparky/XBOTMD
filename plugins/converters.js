@@ -70,7 +70,7 @@ Sparky(
   },
   async ({ m, args }) => {
     try {
-      if (!args) return await m.reply("_Reply to any text with lang_\n_Eg : trt ml_");
+      if (!args) return await m.reply("Reply to any text with lang\nEg : trt ml");
       const trtxt = m.quoted?.text;
       const trt = await getJson(`${config.API}/api/search/translate?text=${trtxt}&lang=${args}`);
       return m.reply(`${trt.result}`);
@@ -88,7 +88,7 @@ Sparky(
     desc: "Resends the view Once message",
   },
   async ({ m, client, args }) => {
-    if (!m.quoted) return await m.reply("_Not a view once msg!_");
+    if (!m.quoted) return await m.reply("Not a view once msg!");
 
     const rawQuoted = m.quoted.rawMessage || m.quoted.message;
     let vv = extractViewOnce(rawQuoted);
@@ -118,7 +118,7 @@ Sparky(
       if (recovered?.vv) vv = recovered.vv;
     }
 
-    if (!vv) return await m.reply("_Not a view once msg!_");
+    if (!vv) return await m.reply("Not a view once msg!");
 
     let targetJid = m.jid;
     const matchArg = (args || "").trim();
@@ -137,7 +137,7 @@ Sparky(
         }
         if (!text) {
           await m.react("❌").catch(() => { });
-          return await m.reply("_WhatsApp quoted this view-once text without content and it was not found in message history._");
+          return await m.reply("WhatsApp quoted this view-once text without content and it was not found in message history.");
         }
         await client.sendMessage(targetJid, { text });
         await m.react("✅").catch(() => { });
@@ -151,7 +151,7 @@ Sparky(
         const recovered = await recoverViewOnceFromStore(quotedId);
         if (!recovered?.vv) {
           await m.react("❌").catch(() => { });
-          return await m.reply("_WhatsApp quoted this view-once message without media details and it was not found in message history. Ensure antiviewonce/Android companion mode is active._");
+          return await m.reply("WhatsApp quoted this view-once message without media details and it was not found in message history. Ensure antiviewonce/Android companion mode is active.");
         }
         activeVV = recovered.vv;
         sourceMsg = { key: recovered.stored?.key || m.quoted.key, message: recovered.vv.message };
@@ -172,7 +172,7 @@ Sparky(
       const buff = (await downloadMedia(activeVV.message)) || (await m.quoted.download().catch(() => null));
       if (!buff || !Buffer.isBuffer(buff) || buff.length === 0) {
         await m.react("❌").catch(() => { });
-        return await m.reply("_Failed to download view-once media._");
+        return await m.reply("Failed to download view-once media.");
       }
 
       const mediaNode = activeVV.message[activeVV.type] || {};
@@ -202,7 +202,7 @@ Sparky(
     } catch (e) {
       console.error(".vv error:", e?.message || e);
       await m.react("❌").catch(() => { });
-      return await m.reply(`_Failed to recover view-once message: ${e?.message || "Unknown error"}_`);
+      return await m.reply(`Failed to recover view-once message: ${e?.message || "Unknown error"}`);
     }
   }
 );
@@ -218,7 +218,7 @@ Sparky(
   async ({ m, args }) => {
     const { target, isImage, isVideo, isSticker } = detectMediaKind(m);
     if (!isImage && !isVideo && !isSticker) {
-      return await m.reply(lang.STICKER_ALERT || "_Reply to a photo or video to convert to sticker!_");
+      return await m.reply(lang.STICKER_ALERT || "Reply to a photo or video to convert to sticker!");
     }
     await m.react("⏳");
     try {
@@ -234,7 +234,7 @@ Sparky(
     } catch (err) {
       console.error("Sticker error:", err);
       await m.react("❌");
-      return await m.reply("_Failed to create sticker: " + err.message + "_");
+      return await m.reply("Failed to create sticker: " + err.message);
     }
   }
 );
@@ -266,7 +266,7 @@ Sparky(
   async ({ m, client, args }) => {
     const { target, isAudio, isVideo } = detectMediaKind(m);
     if (!isAudio && !isVideo) {
-      return await m.reply(lang.MP3_ALERT || "_Reply to an audio or video message to convert to MP3!_");
+      return await m.reply(lang.MP3_ALERT || "Reply to an audio or video message to convert to MP3!");
     }
     await m.react("⏳");
     try {
@@ -277,7 +277,7 @@ Sparky(
     } catch (e) {
       console.error("MP3 conversion error:", e);
       await m.react("❌");
-      return await m.reply("_Failed to convert audio: " + e.message + "_");
+      return await m.reply("Failed to convert audio: " + e.message);
     }
   }
 );
@@ -331,7 +331,7 @@ Sparky(
 
 async function sendSmartTts(m, client, args, defaultLang = "en") {
   const query = (args || m.quoted?.text || "").trim();
-  if (!query) return m.reply("_Enter Query!_");
+  if (!query) return m.reply("Enter Query!");
 
   let LANG = defaultLang;
   if (/[ഀ-ൿ]+/.test(query)) LANG = "ml";
@@ -365,7 +365,7 @@ async function sendSmartTts(m, client, args, defaultLang = "en") {
   }
 
   const finalText = ttsMessage.trim();
-  if (!finalText) return m.reply("_Enter Query!_");
+  if (!finalText) return m.reply("Enter Query!");
 
   const getGoogleTtsAudio = () => {
     const audioUrl = googleTTS.getAudioUrl(finalText, {
@@ -430,7 +430,7 @@ Sparky(
   },
   async ({ m }) => {
     if (!m.quoted || !(m.quoted.message.stickerMessage || m.quoted.message.videoMessage)) {
-      return await m.reply("_Reply to a sticker or video message!_");
+      return await m.reply("Reply to a sticker or video message!");
     }
     try {
       await m.react("⏳");
@@ -441,7 +441,7 @@ Sparky(
     } catch (e) {
       console.error("MP4 conversion error:", e);
       await m.react("❌");
-      return await m.reply("_Failed to convert to MP4 video._");
+      return await m.reply("Failed to convert to MP4 video.");
     }
   }
 );
@@ -455,7 +455,7 @@ Sparky(
   },
   async ({ m }) => {
     if (!m.quoted || !(m.quoted.message.stickerMessage || m.quoted.message.videoMessage)) {
-      return await m.reply("_Reply to a sticker or video message!_");
+      return await m.reply("Reply to a sticker or video message!");
     }
     try {
       await m.react("⏳");
@@ -466,14 +466,14 @@ Sparky(
     } catch (e) {
       console.error("GIF conversion error:", e);
       await m.react("❌");
-      return await m.reply("_Failed to convert to GIF._");
+      return await m.reply("Failed to convert to GIF.");
     }
   }
 );
 
 async function sendAudioToBlackVideo({ m }) {
   const { target, isAudio } = detectMediaKind(m);
-  if (!isAudio) return await m.reply("_Reply to an audio message!_");
+  if (!isAudio) return await m.reply("Reply to an audio message!");
   try {
     await m.react("⏳");
     const audioBuffer = await downloadTargetMedia(m, target);
@@ -483,7 +483,7 @@ async function sendAudioToBlackVideo({ m }) {
   } catch (e) {
     console.error("Black video conversion error:", e);
     await m.react("❌");
-    return await m.reply("_Failed to convert audio to black video: " + e.message + "_");
+    return await m.reply("Failed to convert audio to black video: " + e.message);
   }
 }
 
@@ -500,7 +500,7 @@ Sparky(
   async ({ m, args }) => {
     const { target, isImage, isSticker, isVideo } = detectMediaKind(m);
     if (!isImage && !isSticker && !isVideo) {
-      return await m.reply("_Reply to an image or video!_\n_Example: .rotate left, right, vertical, horizontal, 90, 180_");
+      return await m.reply("Reply to an image or video!\nExample: .rotate left, right, vertical, horizontal, 90, 180");
     }
     let option = (args || "").trim().toLowerCase() || "right";
     if (option === "90") option = "right";
@@ -508,7 +508,7 @@ Sparky(
     else if (option === "270") option = "left";
 
     if (!["left", "right", "vertical", "horizontal"].includes(option)) {
-      return await m.reply("_Please specify rotation direction: left, right, vertical, or horizontal_\n_Example: .rotate right_");
+      return await m.reply("Please specify rotation direction: left, right, vertical, or horizontal\nExample: .rotate right");
     }
     try {
       await m.react("⏳");
@@ -520,7 +520,7 @@ Sparky(
     } catch (e) {
       console.error("Rotate error:", e);
       await m.react("❌");
-      return await m.reply("_Failed to rotate media: " + e.message + "_");
+      return await m.reply("Failed to rotate media: " + e.message);
     }
   }
 );
@@ -535,14 +535,14 @@ Sparky(
   async ({ m, args }) => {
     const { target, isAudio, isVideo } = detectMediaKind(m);
     if (!isAudio && !isVideo) {
-      return await m.reply("_Reply to an audio or video!_\n_Example: .trim 1.0,3.0_");
+      return await m.reply("Reply to an audio or video!\nExample: .trim 1.0,3.0");
     }
     if (!args || !args.includes(",")) {
-      return await m.reply("_Provide start and end seconds separated by comma._\n_Example: .trim 1.0,5.0_");
+      return await m.reply("Provide start and end seconds separated by comma.\nExample: .trim 1.0,5.0");
     }
     const [start, end] = args.split(",").map((s) => s.trim());
     if (isNaN(parseFloat(start)) || isNaN(parseFloat(end))) {
-      return await m.reply("_Start and end must be valid numbers._\n_Example: .trim 1.0,5.0_");
+      return await m.reply("Start and end must be valid numbers.\nExample: .trim 1.0,5.0");
     }
     try {
       await m.react("⏳");
@@ -554,7 +554,7 @@ Sparky(
     } catch (e) {
       console.error("Trim error:", e);
       await m.react("❌");
-      return await m.reply("_Failed to trim media: " + e.message + "_");
+      return await m.reply("Failed to trim media: " + e.message);
     }
   }
 );
@@ -562,7 +562,7 @@ Sparky(
 const AUDIO_EFFECT_COMMANDS = [
   { name: "slow", alias: ["slowmo", "slow-mo"], desc: "Slows down music & decreases pitch (slowed audio)", fn: audioSlow },
   { name: "speed", desc: "Speeds up music & raises pitch", fn: audioSpeed },
-  { name: "bass", desc: "Boosts bass frequencies of an audio", fn: (buf, args) => audioBass(buf, args ? parseInt(args, 10) || 20 : 20), errorMsg: "_Failed to boost bass: " },
+  { name: "bass", desc: "Boosts bass frequencies of an audio", fn: (buf, args) => audioBass(buf, args ? parseInt(args, 10) || 20 : 20), errorMsg: "Failed to boost bass: " },
   { name: "blow", alias: ["blown"], desc: "Applies blown / bit crusher effect to audio", fn: audioBlow },
   { name: "deep", desc: "Applies deep pitch effect to audio", fn: audioDeep },
   { name: "rep", alias: ["earrape"], desc: "Increases volume / earrape effect", fn: audioEarrape },
@@ -585,7 +585,7 @@ for (const effect of AUDIO_EFFECT_COMMANDS) {
     async ({ m, client, args }) => {
       const { target, isAudio, isVideo } = detectMediaKind(m);
       if (!isAudio && !isVideo) {
-        return await m.reply("_Reply to an audio or video message!_");
+        return await m.reply("Reply to an audio or video message!");
       }
       try {
         await m.react("⏳");
@@ -596,7 +596,7 @@ for (const effect of AUDIO_EFFECT_COMMANDS) {
       } catch (e) {
         console.error(`${effect.name} error:`, e);
         await m.react("❌");
-        return await m.reply(`${effect.errorMsg || "_Failed to process audio: "}${e.message}_`);
+        return await m.reply(`${effect.errorMsg || "Failed to process audio: "}${e.message}`);
       }
     }
   );

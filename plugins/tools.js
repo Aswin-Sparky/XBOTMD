@@ -14,10 +14,10 @@ Sparky({
   const match = (args || "").trim();
 
   if (match.toLowerCase() === 'get') {
-    if (!mention || !mention.message) return await m.reply('_*Mention not set yet*_');
-    return await m.reply(`_*Current Mention Configuration:*_\n\n${mention.message}\n\n_*Status:*_ _${mention.status}_`);
+    if (!mention || !mention.message) return await m.reply('*Mention not set yet*');
+    return await m.reply(`*Current Mention Configuration:*\n\n${mention.message}\n\n*Status:* ${mention.status}`);
   } else if (match.toLowerCase() === 'test') {
-    if (!mention || !mention.message) return await m.reply('_*Mention not set yet*_');
+    if (!mention || !mention.message) return await m.reply('*Mention not set yet*');
     return await sendMention(m, client, mention.message);
   } else if (match.toLowerCase() === 'on') {
     const msg = mention && mention.message ? mention.message : 'Hey, I am currently away! Leave a message.';
@@ -25,23 +25,23 @@ Sparky({
     if (primaryId && primaryId !== botUserId) {
       await setData(primaryId, msg, "true", "mention");
     }
-    return await m.reply('_Mention auto-reply activated!_');
+    return await m.reply('Mention auto-reply activated!');
   } else if (match.toLowerCase() === 'off') {
     const msg = mention && mention.message ? mention.message : '';
     await setData(botUserId, msg, "false", "mention");
     if (primaryId && primaryId !== botUserId) {
       await setData(primaryId, msg, "false", "mention");
     }
-    return await m.reply('_Mention auto-reply deactivated._');
+    return await m.reply('Mention auto-reply deactivated.');
   } else if (match) {
     const isUpdated1 = await setData(botUserId, match, "true", "mention");
     if (primaryId && primaryId !== botUserId) {
       await setData(primaryId, match, "true", "mention");
     }
-    return await m.reply(isUpdated1 ? '_Mention auto-reply updated and activated!_\n_Send .mention test to preview it._' : '_Error updating mention_');
+    return await m.reply(isUpdated1 ? 'Mention auto-reply updated and activated!\nSend .mention test to preview it.' : 'Error updating mention');
   }
 
-  return await m.reply("_*mention on/off*_\n_*mention get*_\n_*mention test*_\n_*mention* <custom text/media format>_");
+  return await m.reply("*mention on/off*\n*mention get*\n*mention test*\n*mention* <custom text/media format>");
 });
 
 // 2. ALIVE COMMAND
@@ -57,12 +57,12 @@ Sparky({
   const data = alive ? alive.message : (config.ALIVE_DATA || config.ALIVE || "");
 
   if (m.sudo && match.toLowerCase() === 'get') {
-    return await m.reply(data ? `*Current Alive Template:*\n\n${data}` : '_*Alive template not set yet*_');
+    return await m.reply(data ? `*Current Alive Template:*\n\n${data}` : '*Alive template not set yet*');
   }
 
   if (m.sudo && match && match.toLowerCase() !== 'get') {
     const isUpdated = await setData(botUserId, match, "true", "alive");
-    return await m.reply(isUpdated ? '_Alive Message Updated_\n_Send .alive to preview your new alive message._' : '_Error in updating_');
+    return await m.reply(isUpdated ? 'Alive Message Updated\nSend .alive to preview your new alive message.' : 'Error in updating');
   }
 
   return await sendAlive(m, client, data);
@@ -76,7 +76,7 @@ Sparky({
   desc: "Get current date and time of any location/city"
 }, async ({ m, args }) => {
   if (!args) {
-    return await m.reply("*Please specify a city or country!*\n_Example: .time London, .time Tokyo, .time New York, .time India_");
+    return await m.reply("*Please specify a city or country!*\nExample: .time London, .time Tokyo, .time New York, .time India");
   }
 
   const query = args.trim();
@@ -123,25 +123,25 @@ Sparky({
     const time24 = now.toLocaleTimeString('en-US', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
     const dateFormatted = now.toLocaleDateString('en-US', { timeZone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-    const msg = `_*CURRENT TIME*_\n\n` +
-      `• _*Location:* ${query.toUpperCase()}_\n` +
-      `• _*12-Hour:* ${time12}_\n` +
-      `• _*24-Hour:* ${time24}_\n` +
-      `• _*Date:* ${dateFormatted}_\n` +
-      `• _*Timezone:* ${timeZone}_`;
+    const msg = `*CURRENT TIME*\n\n` +
+      `• *Location:* ${query.toUpperCase()}\n` +
+      `• *12-Hour:* ${time12}\n` +
+      `• *24-Hour:* ${time24}\n` +
+      `• *Date:* ${dateFormatted}\n` +
+      `• *Timezone:* ${timeZone}`;
 
     await m.react('✅');
     return await m.reply(msg);
   } catch (err) {
     console.error("Time command error:", err);
     await m.react('❌');
-    return await m.reply(`_Could not determine time for ${query}._`);
+    return await m.reply(`Could not determine time for ${query}.`);
   }
 });
 
 // 4. QUOTED / QUARTERED COMMAND
 async function forwardQuotedHandler({ m }) {
-  if (!m.quoted) return await m.reply("_Reply to any message to extract its quoted content!_");
+  if (!m.quoted) return await m.reply("Reply to any message to extract its quoted content!");
   try {
     await m.react('⏳');
     await m.forwardMessage(m.jid, m.quoted.message, { quoted: m });
@@ -149,7 +149,7 @@ async function forwardQuotedHandler({ m }) {
   } catch (err) {
     console.error("Quoted command error:", err);
     await m.react('❌');
-    return await m.reply("_Failed to forward quoted message._");
+    return await m.reply("Failed to forward quoted message.");
   }
 }
 
@@ -176,19 +176,19 @@ Sparky({
 }, async ({ m, args }) => {
   const mediaObj = m.quoted?.message?.stickerMessage || m.quoted?.message?.imageMessage || m.quoted?.message?.audioMessage || m.quoted?.message?.videoMessage;
   if (!m.quoted || !mediaObj || !mediaObj.fileSha256) {
-    return await m.reply("_Reply to a sticker, image, video, or audio message!_\n_Example: .setcmd ping_");
+    return await m.reply("Reply to a sticker, image, video, or audio message!\nExample: .setcmd ping");
   }
 
   const cmdName = (args || "").trim().toLowerCase();
   if (!cmdName) {
-    return await m.reply("_Provide the command name to trigger!_\n_Example: .setcmd ping_");
+    return await m.reply("Provide the command name to trigger!\nExample: .setcmd ping");
   }
 
   const hash = getSha256String(mediaObj.fileSha256);
-  if (!hash) return await m.reply("_Failed to get media hash._");
+  if (!hash) return await m.reply("Failed to get media hash.");
   const res = await setData(hash, cmdName, "true", "setCmd");
-  if (!res) return await m.reply("_Failed to set command._");
-  return await m.reply(`_Command *${cmdName}* successfully bound to this media!_`);
+  if (!res) return await m.reply("Failed to set command.");
+  return await m.reply(`Command *${cmdName}* successfully bound to this media!`);
 });
 
 // 6. DELCMD COMMAND
@@ -201,20 +201,20 @@ Sparky({
   const cmdName = (args || "").trim().toLowerCase();
   if (cmdName) {
     const success = await removeCmd(cmdName);
-    if (!success) return await m.reply("_Failed to delete command._");
-    return await m.reply(`_Command *${cmdName}* removed successfully!_`);
+    if (!success) return await m.reply("Failed to delete command.");
+    return await m.reply(`Command *${cmdName}* removed successfully!`);
   }
 
   const mediaObj = m.quoted?.message?.stickerMessage || m.quoted?.message?.imageMessage || m.quoted?.message?.audioMessage;
   if (m.quoted && mediaObj?.fileSha256) {
     const hash = getSha256String(mediaObj.fileSha256);
-    if (!hash) return await m.reply("_Failed to get media hash._");
+    if (!hash) return await m.reply("Failed to get media hash.");
     const success = await removeData(hash, "setCmd");
-    if (!success) return await m.reply("_Command trigger not found for this media._");
-    return await m.reply("_Media command trigger deleted successfully!_");
+    if (!success) return await m.reply("Command trigger not found for this media.");
+    return await m.reply("Media command trigger deleted successfully!");
   }
 
-  return await m.reply("_Provide command name or reply to media to delete!_\n_Example: .delcmd ping_");
+  return await m.reply("Provide command name or reply to media to delete!\nExample: .delcmd ping");
 });
 
 // 7. LISTCMD COMMAND
@@ -226,11 +226,11 @@ Sparky({
 }, async ({ m }) => {
   const results = await database.findAll({ where: { name: "setCmd" } });
   if (!results || results.length === 0) {
-    return await m.reply("_No custom media commands configured._");
+    return await m.reply("No custom media commands configured.");
   }
 
-  const list = results.map((entry, index) => `• _*${index + 1}.* ${entry.dataValues.message}_`).join('\n');
-  return await m.reply(`_*CUSTOM MEDIA COMMANDS*_\n\n${list}`);
+  const list = results.map((entry, index) => `• *${index + 1}.* ${entry.dataValues.message}`).join('\n');
+  return await m.reply(`*CUSTOM MEDIA COMMANDS*\n\n${list}`);
 });
 
 // 8. AUTOREACTION COMMAND
@@ -245,12 +245,12 @@ Sparky({
 
   if (match === 'on') {
     await setData(botUserId, "active", "true", "autoreaction");
-    return await m.reply("_*Auto-reaction enabled!*_");
+    return await m.reply("*Auto-reaction enabled!*");
   } else if (match === 'off') {
     await setData(botUserId, "inactive", "false", "autoreaction");
-    return await m.reply("_*Auto-reaction disabled!*_");
+    return await m.reply("*Auto-reaction disabled!*");
   }
 
-  return await m.reply("_*autoreaction on/off*_");
+  return await m.reply("*autoreaction on/off*");
 });
 

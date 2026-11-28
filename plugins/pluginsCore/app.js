@@ -498,8 +498,8 @@ class appClient {
         restarting: false,
         platform: this.platform,
         message:
-          `*_Automatic update unavailable (${this.platform})_*\n\n` +
-          `_This folder is not a Git repository (no .git directory)._\n` +
+          `*Automatic update unavailable (${this.platform})*\n\n` +
+          `This folder is not a Git repository (no .git directory).\n` +
           `*Manual update:*\n` +
           `1. Clone via \`git clone <repo-url>\`\n` +
           `2. Run \`npm install --legacy-peer-deps\`\n` +
@@ -514,8 +514,8 @@ class appClient {
         restarting: false,
         platform: this.platform,
         message:
-          `*_Update failed (${this.platform})_*\n\n` +
-          `_The bot directory is read-only and cannot modify source files._`,
+          `*Update failed (${this.platform})*\n\n` +
+          `The bot directory is read-only and cannot modify source files.`,
       };
     }
 
@@ -574,7 +574,7 @@ class appClient {
           restarting: false,
           platform: this.platform,
           error: `Post-pull HEAD (${newHead}) does not match expected commit (${targetFull.slice(0, 7)}).`,
-          message: `*_Update verification failed on ${this.platform}:_* _Local commit (${newHead}) did not advance to ${targetFull.slice(0, 7)}._`,
+          message: `*Update verification failed on ${this.platform}:* Local commit (${newHead}) did not advance to ${targetFull.slice(0, 7)}.`,
         };
       }
 
@@ -603,9 +603,9 @@ class appClient {
           newCommit: newHead,
           newFullCommit: newFullHead,
           message:
-            `*_Bot updated successfully on Termux!_* (${newHead || "latest"})\n\n` +
-            `_Please restart the bot in Termux to apply changes:_\n` +
-            `_Press \`Ctrl+C\`, then run \`npm start\` or \`node index.js\`._`,
+            `*Bot updated successfully on Termux!* (${newHead || "latest"})\n\n` +
+            `Please restart the bot in Termux to apply changes:\n` +
+            `Press \`Ctrl+C\`, then run \`npm start\` or \`node index.js\`.`,
         };
       }
 
@@ -616,7 +616,7 @@ class appClient {
         platform: this.platform,
         newCommit: newHead,
         newFullCommit: newFullHead,
-        message: `*_Bot updated successfully on ${this.platform}!_* (${newHead || "latest"})\n_Restarting bot process..._`,
+        message: `*Bot updated successfully on ${this.platform}!* (${newHead || "latest"})\nRestarting bot process...`,
       };
     } catch (err) {
       if (stashed) {
@@ -629,7 +629,7 @@ class appClient {
         restarting: false,
         platform: this.platform,
         error: sanitizeError(err),
-        message: `*_Update failed on ${this.platform}:_* ${sanitizeError(err)}`,
+        message: `*Update failed on ${this.platform}:* ${sanitizeError(err)}`,
       };
     }
   }
@@ -642,8 +642,8 @@ class appClient {
         restarting: false,
         platform: this.platform,
         message:
-          `*_Update failed (${this.platform})_*\n\n` +
-          `_The bot directory is read-only and cannot modify source files._`,
+          `*Update failed (${this.platform})*\n\n` +
+          `The bot directory is read-only and cannot modify source files.`,
       };
     }
 
@@ -660,7 +660,7 @@ class appClient {
         restarting: false,
         platform: this.platform,
         error: "Missing GitHub repository or target commit SHA for ZIP update.",
-        message: `*_Update failed on ${this.platform}:_* _Missing repository or target commit SHA._`,
+        message: `*Update failed on ${this.platform}:* Missing repository or target commit SHA.`,
       };
     }
 
@@ -739,9 +739,9 @@ class appClient {
           newFullCommit: targetFullCommit,
           filesUpdated: applied.filesUpdated,
           message:
-            `*_Bot updated successfully on Termux!_* (${newShort})\n\n` +
-            `_Applied ${applied.filesUpdated} files while preserving config & session files._\n` +
-            `_Press \`Ctrl+C\`, then run \`npm start\` or \`node index.js\`._`,
+            `*Bot updated successfully on Termux!* (${newShort})\n\n` +
+            `Applied ${applied.filesUpdated} files while preserving config & session files.\n` +
+            `Press \`Ctrl+C\`, then run \`npm start\` or \`node index.js\`.`,
         };
       }
 
@@ -754,8 +754,8 @@ class appClient {
         newFullCommit: targetFullCommit,
         filesUpdated: applied.filesUpdated,
         message:
-          `*_Bot updated successfully on ${this.platform}!_* (${newShort})\n` +
-          `_Applied ${applied.filesUpdated} files while preserving configuration & session data. Restarting bot process..._`,
+          `*Bot updated successfully on ${this.platform}!* (${newShort})\n` +
+          `Applied ${applied.filesUpdated} files while preserving configuration & session data. Restarting bot process...`,
       };
     } catch (err) {
       console.error(`[ZipUpdate:${this.platform}] Failed:`, sanitizeError(err));
@@ -766,7 +766,7 @@ class appClient {
         restarting: false,
         platform: this.platform,
         error: msg,
-        message: `*_Update failed on ${this.platform}:_* ${msg}`,
+        message: `*Update failed on ${this.platform}:* ${msg}`,
       };
     } finally {
       try {
@@ -813,12 +813,12 @@ class appClient {
             restarting: false,
             platform: "KOYEB",
             message:
-              `*_Cloud redeploy required on Koyeb_*\n\n` +
-              `_Modifying files inside a running Koyeb container does not persist, and automatic redeploy is not configured (missing \`KOYEB_API_KEY\` or \`KOYEB_SERVICE_NAME\`)._\n\n` +
+              `*Cloud redeploy required on Koyeb*\n\n` +
+              `Modifying files inside a running Koyeb container does not persist, and automatic redeploy is not configured (missing \`KOYEB_API_KEY\` or \`KOYEB_SERVICE_NAME\`).\n\n` +
               `*How to update on Koyeb:*\n` +
               `1. Sync/push the latest commits to your connected GitHub repository.\n` +
               `2. Open Koyeb Dashboard -> your service -> click *Redeploy*.\n` +
-              `_(Or set \`KOYEB_API_KEY\` and \`KOYEB_SERVICE_NAME\` to enable one-command redeploys.)_`,
+              `(Or set \`KOYEB_API_KEY\` and \`KOYEB_SERVICE_NAME\` to enable one-command redeploys.)`,
           };
         }
         try {
@@ -830,8 +830,8 @@ class appClient {
               restarting: false,
               platform: "KOYEB",
               message:
-                `*_Koyeb service not found_*\n\n` +
-                `_Verify \`KOYEB_API_KEY\` and \`KOYEB_SERVICE_NAME\`, or trigger *Redeploy* manually in the Koyeb Dashboard._`,
+                `*Koyeb service not found*\n\n` +
+                `Verify \`KOYEB_API_KEY\` and \`KOYEB_SERVICE_NAME\`, or trigger *Redeploy* manually in the Koyeb Dashboard.`,
             };
           }
           await this.koyeb.post(`/services/${app.id}/redeploy`, { deployment_group: "prod" });
@@ -841,8 +841,8 @@ class appClient {
             restarting: true,
             platform: "KOYEB",
             message:
-              `*_Koyeb cloud redeploy triggered!_*\n\n` +
-              `_Service \`${app.name}\` is rebuilding from your connected Git repository. Note: if you run a personal fork, ensure your fork is synced with upstream first._`,
+              `*Koyeb cloud redeploy triggered!*\n\n` +
+              `Service \`${app.name}\` is rebuilding from your connected Git repository. Note: if you run a personal fork, ensure your fork is synced with upstream first.`,
           };
         } catch (err) {
           console.error("[Update:KOYEB] Redeploy failed:", sanitizeError(err));
@@ -852,7 +852,7 @@ class appClient {
             restarting: false,
             platform: "KOYEB",
             error: sanitizeError(err),
-            message: `*_Koyeb redeploy failed:_* ${sanitizeError(err)}\n_Please click *Redeploy* manually in the Koyeb Dashboard._`,
+            message: `*Koyeb redeploy failed:* ${sanitizeError(err)}\nPlease click *Redeploy* manually in the Koyeb Dashboard.`,
           };
         }
       }
@@ -865,8 +865,8 @@ class appClient {
             restarting: false,
             platform: "RENDER",
             message:
-              `*_Cloud redeploy required on Render_*\n\n` +
-              `_Running containers on Render do not persist local file changes, and \`RENDER_API_KEY\` / \`RENDER_APP_NAME\` are not configured._\n\n` +
+              `*Cloud redeploy required on Render*\n\n` +
+              `Running containers on Render do not persist local file changes, and \`RENDER_API_KEY\` / \`RENDER_APP_NAME\` are not configured.\n\n` +
               `*How to update on Render:*\n` +
               `1. Sync/push the latest commits to your connected GitHub repository.\n` +
               `2. Open Render Dashboard -> *Manual Deploy* -> *Deploy latest commit*.`,
@@ -880,7 +880,7 @@ class appClient {
               updated: false,
               restarting: false,
               platform: "RENDER",
-              message: `*_Render service not found._* _Verify \`RENDER_API_KEY\` and \`RENDER_APP_NAME\`._`,
+              message: `*Render service not found.* Verify \`RENDER_API_KEY\` and \`RENDER_APP_NAME\`.`,
             };
           }
           const res = await this.render.post(`/services/${app.id}/deploys`, { clearCache: "do_not_clear" });
@@ -890,7 +890,7 @@ class appClient {
               updated: true,
               restarting: true,
               platform: "RENDER",
-              message: `*_Render deploy triggered for \`${app.name}\`!_*\n_Rebuilding from your connected Git repository..._`,
+              message: `*Render deploy triggered for \`${app.name}\`!*\nRebuilding from your connected Git repository...`,
             };
           }
           throw new Error(`Unexpected status ${res.status}`);
@@ -902,7 +902,7 @@ class appClient {
             restarting: false,
             platform: "RENDER",
             error: sanitizeError(err),
-            message: `*_Render deploy failed:_* ${sanitizeError(err)}`,
+            message: `*Render deploy failed:* ${sanitizeError(err)}`,
           };
         }
       }
@@ -915,8 +915,8 @@ class appClient {
             restarting: false,
             platform: "HEROKU",
             message:
-              `*_Heroku update unavailable_*\n\n` +
-              `_Set \`HEROKU_API_KEY\` and \`HEROKU_APP_NAME\`, or redeploy from your connected GitHub repo in the Heroku Dashboard._`,
+              `*Heroku update unavailable*\n\n` +
+              `Set \`HEROKU_API_KEY\` and \`HEROKU_APP_NAME\`, or redeploy from your connected GitHub repo in the Heroku Dashboard.`,
           };
         }
         const isRepo = await this.git.checkIsRepo().catch(() => false);
@@ -927,8 +927,8 @@ class appClient {
             restarting: false,
             platform: "HEROKU",
             message:
-              `*_Heroku container redeploy required_*\n\n` +
-              `_No \`.git\` directory found inside the running dyno. Sync your GitHub fork and trigger a new deploy from the Heroku Dashboard._`,
+              `*Heroku container redeploy required*\n\n` +
+              `No \`.git\` directory found inside the running dyno. Sync your GitHub fork and trigger a new deploy from the Heroku Dashboard.`,
           };
         }
         try {
@@ -949,7 +949,7 @@ class appClient {
             updated: true,
             restarting: true,
             platform: "HEROKU",
-            message: `*_Heroku update pushed and rebuilding!_*`,
+            message: `*Heroku update pushed and rebuilding!*`,
           };
         } catch (err) {
           console.error("[Update:HEROKU] Failed:", sanitizeError(err));
@@ -959,7 +959,7 @@ class appClient {
             restarting: false,
             platform: "HEROKU",
             error: sanitizeError(err),
-            message: `*_Heroku update failed:_* ${sanitizeError(err)}`,
+            message: `*Heroku update failed:* ${sanitizeError(err)}`,
           };
         }
       }
@@ -976,8 +976,8 @@ class appClient {
           restarting: false,
           platform: this.platform,
           message:
-            `*_Automatic in-place update is not supported on ${this.platform}_*\n\n` +
-            `_Container/managed environments reset local changes on restart._\n\n` +
+            `*Automatic in-place update is not supported on ${this.platform}*\n\n` +
+            `Container/managed environments reset local changes on restart.\n\n` +
             `*How to update:*\n` +
             `1. Pull or sync the latest code in your Git repository.\n` +
             `2. Rebuild/redeploy your ${this.platform} service or container image.`,

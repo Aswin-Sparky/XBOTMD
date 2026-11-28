@@ -38,17 +38,17 @@ Sparky(
       if (!isAuthorized) {
         return await m.reply(
           m.isGroup
-            ? "_Only group administrators or the bot owner can enable the chatbot!_"
-            : "_Only the bot owner can configure chatbot settings!_"
+            ? "Only group administrators or the bot owner can enable the chatbot!"
+            : "Only the bot owner can configure chatbot settings!"
         );
       }
       await setChatbotStatus(m.jid, true);
       return await m.reply(
-        `_*AI Chatbot Activated!*_\n\n` +
-        `_Automatic AI replies are now enabled in this chat._\n` +
-        `• _*Model:* ${config.GROQ_MODEL || "openai/gpt-oss-20b"}_\n` +
-        `• _*Languages:* Malayalam, Manglish, English_\n\n` +
-        `_Just send a normal message and the bot will reply naturally._`
+        `*AI Chatbot Activated!*\n\n` +
+        `Automatic AI replies are now enabled in this chat.\n` +
+        `• *Model:* ${config.GROQ_MODEL || "openai/gpt-oss-20b"}\n` +
+        `• *Languages:* Malayalam, Manglish, English\n\n` +
+        `Just send a normal message and the bot will reply naturally.`
       );
     }
 
@@ -56,29 +56,29 @@ Sparky(
       if (!isAuthorized) {
         return await m.reply(
           m.isGroup
-            ? "_Only group administrators or the bot owner can disable the chatbot!_"
-            : "_Only the bot owner can configure chatbot settings!_"
+            ? "Only group administrators or the bot owner can disable the chatbot!"
+            : "Only the bot owner can configure chatbot settings!"
         );
       }
       await setChatbotStatus(m.jid, false);
-      return await m.reply(`_AI Chatbot has been *deactivated* for this chat._`);
+      return await m.reply(`AI Chatbot has been *deactivated* for this chat.`);
     }
 
     if (subcmd === "reset") {
       const sessionId = m.isGroup ? `${m.jid}_${m.sender}` : m.jid;
       await resetMemory(sessionId);
-      return await m.reply(`_Conversation memory for this chat has been successfully cleared._`);
+      return await m.reply(`Conversation memory for this chat has been successfully cleared.`);
     }
 
     if (subcmd === "model") {
       return await m.reply(
-        `_*Groq AI Model Configuration*_\n\n` +
-        `• _*Provider:* Groq Official Cloud API_\n` +
-        `• _*Model:* ${config.GROQ_MODEL || "openai/gpt-oss-20b"}_\n` +
-        `• _*Max Output Tokens:* ${config.CHATBOT_MAX_TOKENS || 500}_\n` +
-        `• _*Max History:* ${config.CHATBOT_MAX_HISTORY || 10} messages_\n` +
-        `• _*Supported Languages:* Malayalam (മലയാളം), Manglish, English_\n` +
-        `• _*Response Speed:* ~350ms (ultra-fast inference)_`
+        `*Groq AI Model Configuration*\n\n` +
+        `• *Provider:* Groq Official Cloud API\n` +
+        `• *Model:* ${config.GROQ_MODEL || "openai/gpt-oss-20b"}\n` +
+        `• *Max Output Tokens:* ${config.CHATBOT_MAX_TOKENS || 500}\n` +
+        `• *Max History:* ${config.CHATBOT_MAX_HISTORY || 10} messages\n` +
+        `• *Supported Languages:* Malayalam (മലയാളം), Manglish, English\n` +
+        `• *Response Speed:* ~350ms (ultra-fast inference)`
       );
     }
 
@@ -88,18 +88,18 @@ Sparky(
     const statusText = isEnabled ? "Enabled (Auto-replies active)" : "Disabled";
 
     return await m.reply(
-      `_*AI CHATBOT CONTROLLER*_\n\n` +
-      `• _*Chat Status:* ${statusText}_\n` +
-      `• _*Chat Type:* ${m.isGroup ? "Group Chat" : "Private DM"}_\n` +
-      `• _*AI Model:* ${config.GROQ_MODEL || "openai/gpt-oss-20b"}_\n` +
-      `• _*Max History:* ${config.CHATBOT_MAX_HISTORY || 10} turns_\n` +
-      `• _*Cooldown:* ${(config.CHATBOT_COOLDOWN || 2000) / 1000}s_\n\n` +
-      `_*Commands:*_\n` +
-      `• _\`${p}chatbot on\` - Enable auto-replies in this chat_\n` +
-      `• _\`${p}chatbot off\` - Disable auto-replies in this chat_\n` +
-      `• _\`${p}chatbot status\` - Check current chat status_\n` +
-      `• _\`${p}chatbot reset\` - Clear conversation memory_\n` +
-      `• _\`${p}chatbot model\` - View configured AI model_`
+      `*AI CHATBOT CONTROLLER*\n\n` +
+      `• *Chat Status:* ${statusText}\n` +
+      `• *Chat Type:* ${m.isGroup ? "Group Chat" : "Private DM"}\n` +
+      `• *AI Model:* ${config.GROQ_MODEL || "openai/gpt-oss-20b"}\n` +
+      `• *Max History:* ${config.CHATBOT_MAX_HISTORY || 10} turns\n` +
+      `• *Cooldown:* ${(config.CHATBOT_COOLDOWN || 2000) / 1000}s\n\n` +
+      `*Commands:*\n` +
+      `• \`${p}chatbot on\` - Enable auto-replies in this chat\n` +
+      `• \`${p}chatbot off\` - Disable auto-replies in this chat\n` +
+      `• \`${p}chatbot status\` - Check current chat status\n` +
+      `• \`${p}chatbot reset\` - Clear conversation memory\n` +
+      `• \`${p}chatbot model\` - View configured AI model`
     );
   }
 );

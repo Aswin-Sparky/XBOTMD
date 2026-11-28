@@ -10,7 +10,7 @@ Sparky(
     async ({ m, args }) => {
         const match = (args || "").trim().toLowerCase();
         if (!match) {
-            return await m.reply(`_Example: ${m.prefix}toggle img_\n\n_(This will disable .img command)_`);
+            return await m.reply(`Example: ${m.prefix}toggle img\n\n(This will disable .img command)`);
         }
 
         const validCmd = commands.find(
@@ -21,11 +21,11 @@ Sparky(
         const targetName = validCmd ? (validCmd.cmdName || match).toLowerCase() : match;
 
         if (!validCmd && match !== "toggle") {
-            return await m.reply(`_${m.prefix}${match} is not a valid command!_`);
+            return await m.reply(`${m.prefix}${match} is not a valid command!`);
         }
 
         if (targetName === "toggle") {
-            return await m.reply("_You cannot disable the toggle command itself!_");
+            return await m.reply("You cannot disable the toggle command itself!");
         }
 
         if (!isCommandDisabled(targetName)) {
@@ -33,13 +33,13 @@ Sparky(
             const allDisabled = getDisabledCommands().join(",");
             await setData("bot", allDisabled, "true", "DISABLED_COMMANDS");
             return await m.reply(
-                `_Successfully turned off \`${m.prefix}${targetName}\` command_\n_Use ${m.prefix}toggle ${targetName} to enable this command back_`
+                `Successfully turned off \`${m.prefix}${targetName}\` command\nUse ${m.prefix}toggle ${targetName} to enable this command back`
             );
         } else {
             setCommandDisabled(targetName, false);
             const allDisabled = getDisabledCommands().join(",");
             await setData("bot", allDisabled, "true", "DISABLED_COMMANDS");
-            return await m.reply(`_Successfully turned on \`${m.prefix}${targetName}\` command_`);
+            return await m.reply(`Successfully turned on \`${m.prefix}${targetName}\` command`);
         }
     }
 );

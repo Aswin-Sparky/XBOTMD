@@ -10,9 +10,9 @@ Sparky(
 		desc: "Warn a user in the group (kicks after max warnings)",
 	},
 	async ({ client, m, args }) => {
-		if (!m.isGroup) return await m.reply("_This command only works in groups!_");
+		if (!m.isGroup) return await m.reply("This command only works in groups!");
 		if (!m.sudo && !(await m.isAdmin(m.sender))) {
-			return await m.reply("_Only group admins can use this command!_");
+			return await m.reply("Only group admins can use this command!");
 		}
 
 		const rawArgs = (args || "").trim();
@@ -21,12 +21,12 @@ Sparky(
 		// Handle subcommands: .warn reset / .warn get
 		if (firstWord === "reset") {
 			const targetInfo = await getGroupTarget(m, rawArgs.replace(/^reset\s*/i, ''), client);
-			if (!targetInfo) return await m.reply("_Reply to a user or mention them to reset warnings!_\n_Example: .warn reset @user_");
+			if (!targetInfo) return await m.reply("Reply to a user or mention them to reset warnings!\nExample: .warn reset @user");
 			await resetWarn(m.jid, targetInfo.targetJid);
 			const maxWarn = parseInt(config.WARN_COUNT || "3");
 			return await m.sendMsg(
 				m.jid,
-				`_Warnings reset for @${targetInfo.displayNum} (0/${maxWarn})._`,
+				`Warnings reset for @${targetInfo.displayNum} (0/${maxWarn}).`,
 				{ mentions: [targetInfo.targetJid, targetInfo.displayJid], quoted: m }
 			);
 		}
@@ -42,29 +42,29 @@ Sparky(
 			const remaining = Math.max(0, maxWarn - count);
 			return await m.sendMsg(
 				m.jid,
-				`_*WARNING STATUS*_\n\n• _*User:* @${targetInfo.displayNum}_\n• _*Count:* ${count} / ${maxWarn}_\n• _*Remaining:* ${remaining}_`,
+				`*WARNING STATUS*\n\n• *User:* @${targetInfo.displayNum}\n• *Count:* ${count} / ${maxWarn}\n• *Remaining:* ${remaining}`,
 				{ mentions: [targetInfo.targetJid, targetInfo.displayJid], quoted: m }
 			);
 		}
 
 		const targetInfo = await getGroupTarget(m, args, client);
 		if (!targetInfo) {
-			return await m.reply("_Reply to a user or mention them to warn!_\n_Example: .warn @user [reason]_");
+			return await m.reply("Reply to a user or mention them to warn!\nExample: .warn @user [reason]");
 		}
 
 		const botJid = client.user?.id ? client.user.id.replace(/:.*@/, '@').trim() : '';
 		const sudoList = (config.SUDO || "").split(',').map(s => s.trim().replace(/[^0-9]/g, ''));
 
 		if (targetInfo.targetJid === botJid || targetInfo.displayNum === botJid.split('@')[0]) {
-			return await m.reply("_Cannot warn the bot!_");
+			return await m.reply("Cannot warn the bot!");
 		}
 
 		if (sudoList.includes(targetInfo.displayNum)) {
-			return await m.reply("_Cannot warn the bot owner!_");
+			return await m.reply("Cannot warn the bot owner!");
 		}
 
 		if (targetInfo.isAdmin) {
-			return await m.reply("_Cannot warn a group administrator!_");
+			return await m.reply("Cannot warn a group administrator!");
 		}
 
 		// Delete the offending message if replied and bot is admin
@@ -101,11 +101,11 @@ Sparky(
 
 		if (newCount < maxWarn) {
 			const warnMsg =
-				`_*WARNING*_\n\n` +
-				`• _*User:* @${targetInfo.displayNum}_\n` +
-				`• _*Reason:* ${reason}_\n` +
-				`• _*Count:* ${newCount} / ${maxWarn}_\n` +
-				`• _*Remaining:* ${remaining}_`;
+				`*WARNING*\n\n` +
+				`• *User:* @${targetInfo.displayNum}\n` +
+				`• *Reason:* ${reason}\n` +
+				`• *Count:* ${newCount} / ${maxWarn}\n` +
+				`• *Remaining:* ${remaining}`;
 
 			return await m.sendMsg(m.jid, warnMsg, {
 				mentions: [targetInfo.targetJid, targetInfo.displayJid],
@@ -113,10 +113,10 @@ Sparky(
 			});
 		} else {
 			const overMsg =
-				`_*MAXIMUM WARNINGS EXCEEDED*_\n\n` +
-				`• _*User:* @${targetInfo.displayNum}_\n` +
-				`• _*Warn Limit:* ${maxWarn}/${maxWarn}_\n` +
-				`• _*Action:* Removing user from the group..._`;
+				`*MAXIMUM WARNINGS EXCEEDED*\n\n` +
+				`• *User:* @${targetInfo.displayNum}\n` +
+				`• *Warn Limit:* ${maxWarn}/${maxWarn}\n` +
+				`• *Action:* Removing user from the group...`;
 
 			await m.sendMsg(m.jid, overMsg, {
 				mentions: [targetInfo.targetJid, targetInfo.displayJid]
@@ -129,10 +129,10 @@ Sparky(
 					return await client.groupParticipantsUpdate(m.jid, [targetInfo.targetJid], 'remove');
 				} catch (kickErr) {
 					console.error("Failed to remove warned user:", kickErr);
-					return await m.reply("_Failed to remove user: Bot lacks permission._");
+					return await m.reply("Failed to remove user: Bot lacks permission.");
 				}
 			} else {
-				return await m.reply("_Cannot remove user: Bot is not an administrator._");
+				return await m.reply("Cannot remove user: Bot is not an administrator.");
 			}
 		}
 	}
@@ -147,14 +147,14 @@ Sparky(
 		desc: "Resets the warning count of a user in the group",
 	},
 	async ({ client, m, args }) => {
-		if (!m.isGroup) return await m.reply("_This command only works in groups!_");
+		if (!m.isGroup) return await m.reply("This command only works in groups!");
 		if (!m.sudo && !(await m.isAdmin(m.sender))) {
-			return await m.reply("_Only group admins can use this command!_");
+			return await m.reply("Only group admins can use this command!");
 		}
 
 		const targetInfo = await getGroupTarget(m, args, client);
 		if (!targetInfo) {
-			return await m.reply("_Reply to a user or mention them to reset warnings!_\n_Example: .resetwarn @user_");
+			return await m.reply("Reply to a user or mention them to reset warnings!\nExample: .resetwarn @user");
 		}
 
 		await resetWarn(m.jid, targetInfo.targetJid);
@@ -162,7 +162,7 @@ Sparky(
 
 		return await m.sendMsg(
 			m.jid,
-			`_Warnings reset for @${targetInfo.displayNum} (0/${maxWarn})._`,
+			`Warnings reset for @${targetInfo.displayNum} (0/${maxWarn}).`,
 			{ mentions: [targetInfo.targetJid, targetInfo.displayJid], quoted: m }
 		);
 	}
@@ -177,7 +177,7 @@ Sparky(
 		desc: "Check warning count of a user in the group",
 	},
 	async ({ client, m, args }) => {
-		if (!m.isGroup) return await m.reply("_This command only works in groups!_");
+		if (!m.isGroup) return await m.reply("This command only works in groups!");
 
 		const targetInfo = await getGroupTarget(m, args, client) || {
 			targetJid: m.quoted?.sender || m.sender,
@@ -191,7 +191,7 @@ Sparky(
 
 		return await m.sendMsg(
 			m.jid,
-			`_*WARNING STATUS*_\n\n• _*User:* @${targetInfo.displayNum}_\n• _*Count:* ${count} / ${maxWarn}_\n• _*Remaining:* ${remaining}_`,
+			`*WARNING STATUS*\n\n• *User:* @${targetInfo.displayNum}\n• *Count:* ${count} / ${maxWarn}\n• *Remaining:* ${remaining}`,
 			{ mentions: [targetInfo.targetJid, targetInfo.displayJid], quoted: m }
 		);
 	}

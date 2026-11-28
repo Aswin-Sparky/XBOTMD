@@ -163,14 +163,14 @@ Sparky({
 
 	const info = await getGroupTarget(m, args, client);
 	if (!info) return await m.reply(lang.KICK_ALERT);
-	if (!info.participant) return await m.reply("_User is not a member of this group!_");
-	if (info.isSuperAdmin) return await m.reply("_Cannot kick the group creator / superadmin._");
+	if (!info.participant) return await m.reply("User is not a member of this group!");
+	if (info.isSuperAdmin) return await m.reply("Cannot kick the group creator / superadmin.");
 
 	const res = await client.groupParticipantsUpdate(m.jid, [info.targetJid], 'remove');
 	const status = res?.[0]?.status;
 	if (status && status !== '200') {
-		if (status === '406') return await m.reply("_Failed: Bot cannot remove this member._");
-		return await m.reply(`_Failed to remove: WhatsApp error code ${status}._`);
+		if (status === '406') return await m.reply("Failed: Bot cannot remove this member.");
+		return await m.reply(`Failed to remove: WhatsApp error code ${status}.`);
 	}
 
 	return await m.sendMsg(m.jid, lang.KICKED.replace("{}", `@${info.displayNum}`), {
@@ -198,15 +198,15 @@ Sparky({
 
 	const info = await getGroupTarget(m, args, client);
 	if (!info) return await m.reply(lang.PROMOTE_ALERT);
-	if (!info.participant) return await m.reply("_User is not a member of this group!_");
+	if (!info.participant) return await m.reply("User is not a member of this group!");
 	if (info.isAdmin) return await m.reply(lang.ALREADY_PROMOTED);
 
 	const res = await client.groupParticipantsUpdate(m.jid, [info.targetJid], 'promote');
 	const status = res?.[0]?.status;
 	if (status && status !== '200') {
-		if (status === '406') return await m.reply("_Failed: Bot does not have permission to promote this member._");
+		if (status === '406') return await m.reply("Failed: Bot does not have permission to promote this member.");
 		if (status === '409') return await m.reply(lang.ALREADY_PROMOTED);
-		return await m.reply(`_Failed to promote: WhatsApp error code ${status}._`);
+		return await m.reply(`Failed to promote: WhatsApp error code ${status}.`);
 	}
 
 	return await m.sendMsg(m.jid, lang.PROMOTED.replace("{}", `@${info.displayNum}`), {
@@ -234,16 +234,16 @@ Sparky({
 
 	const info = await getGroupTarget(m, args, client);
 	if (!info) return await m.reply(lang.DEMOTE_ALERT);
-	if (!info.participant) return await m.reply("_User is not a member of this group!_");
-	if (info.isSuperAdmin) return await m.reply("_Cannot demote the group creator / superadmin._");
+	if (!info.participant) return await m.reply("User is not a member of this group!");
+	if (info.isSuperAdmin) return await m.reply("Cannot demote the group creator / superadmin.");
 	if (!info.isAdmin) return await m.reply(lang.ALREADY_DEMOTED);
 
 	const res = await client.groupParticipantsUpdate(m.jid, [info.targetJid], 'demote');
 	const status = res?.[0]?.status;
 	if (status && status !== '200') {
-		if (status === '406') return await m.reply("_Failed: Bot cannot demote this admin._");
+		if (status === '406') return await m.reply("Failed: Bot cannot demote this admin.");
 		if (status === '409') return await m.reply(lang.ALREADY_DEMOTED);
-		return await m.reply(`_Failed to demote: WhatsApp error code ${status}._`);
+		return await m.reply(`Failed to demote: WhatsApp error code ${status}.`);
 	}
 
 	return await m.sendMsg(m.jid, lang.DEMOTED.replace("{}", `@${info.displayNum}`), {
@@ -453,8 +453,8 @@ Sparky({
 	}
 	const formattedList = allJoinRequests
     .map((item, index) => {
-	    const requestVia = item.request_method === "linked_group_join" ? "community_" : item.request_method === "invite_link" ? "invite link_" : `added by @${item.requestor?.split("@")[0]}_`;
-	    return `_${index + 1}. @${item.jid.split("@")[0]}_\n_• Request via: ${requestVia}\n_• Requested time: ${new Date(parseInt(item.request_time) * 1000).toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })}_`})
+	    const requestVia = item.request_method === "linked_group_join" ? "community" : item.request_method === "invite_link" ? "invite link" : `added by @${item.requestor?.split("@")[0]}`;
+	    return `${index + 1}. @${item.jid.split("@")[0]}\n• Request via: ${requestVia}\n• Requested time: ${new Date(parseInt(item.request_time) * 1000).toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })}`})
     .join('\n\n');
 	const jids = allJoinRequests.map(i => i.jid);
 	return await m.sendMsg(m.jid,lang.JOINREQUESTS_FOUND.replace("{}", formattedList), { mentions: jids });

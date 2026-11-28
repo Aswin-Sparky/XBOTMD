@@ -204,12 +204,12 @@ Sparky(
       const enabled = enabledList.includes(chatJid);
       return await sendTextMessage(
         m,
-        `*_AutoDownload Manager_*\n\n` +
-        `- _Current chat:_ ${chatJid.includes("@g.us") ? "Group" : "DM"}\n` +
-        `- _Status:_ ${enabled ? "Enabled" : "Disabled"}\n` +
-        `- _Global Groups:_ ${globalGroups ? "Enabled" : "Disabled"}\n` +
-        `- _Global DMs:_ ${globalDMs ? "Enabled" : "Disabled"}\n\n` +
-        `_Commands:_\n` +
+        `*AutoDownload Manager*\n\n` +
+        `- Current chat: ${chatJid.includes("@g.us") ? "Group" : "DM"}\n` +
+        `- Status: ${enabled ? "Enabled" : "Disabled"}\n` +
+        `- Global Groups: ${globalGroups ? "Enabled" : "Disabled"}\n` +
+        `- Global DMs: ${globalDMs ? "Enabled" : "Disabled"}\n\n` +
+        `Commands:\n` +
         `- ${helpPrefix()}autodl on/off - Toggle in current chat\n` +
         `- ${helpPrefix()}autodl on/off groups - Toggle in all groups\n` +
         `- ${helpPrefix()}autodl on/off dms - Toggle in all DMs\n` +
@@ -226,51 +226,51 @@ Sparky(
       if (target === "groups") {
         config.AUTODL_ALL_GROUPS = true;
         await persistAutodlVar("true", "true", "AUTODL_ALL_GROUPS");
-        return await sendTextMessage(m, `_AutoDL enabled for all groups._`, client);
+        return await sendTextMessage(m, `AutoDL enabled for all groups.`, client);
       }
       if (target === "dms") {
         config.AUTODL_ALL_DMS = true;
         await persistAutodlVar("true", "true", "AUTODL_ALL_DMS");
-        return await sendTextMessage(m, `_AutoDL enabled for all DMs._`, client);
+        return await sendTextMessage(m, `AutoDL enabled for all DMs.`, client);
       }
       const enabledList = readChatList();
       if (!enabledList.includes(chatJid)) enabledList.push(chatJid);
       const serialized = enabledList.join(",");
       config.AUTODL = serialized;
       await persistAutodlVar(serialized, "true", "AUTODL");
-      return await sendTextMessage(m, "_AutoDL enabled in this chat._", client);
+      return await sendTextMessage(m, "AutoDL enabled in this chat.", client);
     }
 
     if (cmd === "off") {
       if (target === "groups") {
         config.AUTODL_ALL_GROUPS = false;
         await persistAutodlVar("false", "false", "AUTODL_ALL_GROUPS");
-        return await sendTextMessage(m, `_AutoDL disabled for all groups._`, client);
+        return await sendTextMessage(m, `AutoDL disabled for all groups.`, client);
       }
       if (target === "dms") {
         config.AUTODL_ALL_DMS = false;
         await persistAutodlVar("false", "false", "AUTODL_ALL_DMS");
-        return await sendTextMessage(m, `_AutoDL disabled for all DMs._`, client);
+        return await sendTextMessage(m, `AutoDL disabled for all DMs.`, client);
       }
       const enabledList = readChatList().filter((x) => x !== chatJid);
       const serialized = enabledList.join(",");
       config.AUTODL = serialized;
       await persistAutodlVar(serialized, "false", "AUTODL");
-      return await sendTextMessage(m, "_AutoDL disabled in this chat._", client);
+      return await sendTextMessage(m, "AutoDL disabled in this chat.", client);
     }
 
     if (cmd === "status") {
       const enabledList = readChatList();
       return await sendTextMessage(
         m,
-        `*_AutoDL Status_*\n\n` +
-        `- _Enabled chats:_ ${enabledList.length > 0 ? enabledList.join(", ") : "None"}\n` +
-        `- _Global Groups:_ ${globalGroups ? "Enabled" : "Disabled"}\n` +
-        `- _Global DMs:_ ${globalDMs ? "Enabled" : "Disabled"}`,
+        `*AutoDL Status*\n\n` +
+        `- Enabled chats: ${enabledList.length > 0 ? enabledList.join(", ") : "None"}\n` +
+        `- Global Groups: ${globalGroups ? "Enabled" : "Disabled"}\n` +
+        `- Global DMs: ${globalDMs ? "Enabled" : "Disabled"}`,
         client
       );
     }
 
-    return await sendTextMessage(m, `_Unknown option: ${cmd}_`, client);
+    return await sendTextMessage(m, `Unknown option: ${cmd}`, client);
   }
 );

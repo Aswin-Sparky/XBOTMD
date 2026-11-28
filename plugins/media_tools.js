@@ -33,23 +33,23 @@ Sparky(
       const mediaBuffer = await downloadTargetMedia(m, target);
       fs.writeFileSync(audioPath, mediaBuffer);
       if (fs.existsSync(videoPath)) {
-        await m.reply("_Audio added! Both video and audio are ready, processing mix..._");
+        await m.reply("Audio added! Both video and audio are ready, processing mix...");
       } else {
-        return await m.reply(`_Audio added! Now reply to a video with *${m.prefix}avmix* to merge._`);
+        return await m.reply(`Audio added! Now reply to a video with *${m.prefix}avmix* to merge.`);
       }
     } else if (isVideo) {
       const mediaBuffer = await downloadTargetMedia(m, target);
       fs.writeFileSync(videoPath, mediaBuffer);
       if (fs.existsSync(audioPath)) {
-        await m.reply("_Video added! Both video and audio are ready, processing mix..._");
+        await m.reply("Video added! Both video and audio are ready, processing mix...");
       } else {
-        return await m.reply(`_Video added! Now reply to an audio with *${m.prefix}avmix* to merge._`);
+        return await m.reply(`Video added! Now reply to an audio with *${m.prefix}avmix* to merge.`);
       }
     }
 
     if (!fs.existsSync(audioPath) || !fs.existsSync(videoPath)) {
       return await m.reply(
-        `_Need both a video and an audio file!_\n\n` +
+        `Need both a video and an audio file!\n\n` +
           `1. Reply to an audio with *${m.prefix}avmix*\n` +
           `2. Reply to a video with *${m.prefix}avmix*\n` +
           `3. Bot will mix them together!`
@@ -64,7 +64,7 @@ Sparky(
     } catch (err) {
       console.error("avmix error:", err);
       await m.react("❌");
-      await m.reply("_Failed to mix audio and video: " + err.message + "_");
+      await m.reply("Failed to mix audio and video: " + err.message);
     } finally {
       await removeFiles([audioPath, videoPath, outputPath]);
     }
@@ -86,13 +86,13 @@ Sparky(
     const { target, isVideo } = detectMediaKind(m);
 
     if (!isVideo && !fs.existsSync(video1Path)) {
-      return await m.reply(`_Reply to a video with *${m.prefix}vmix* to add video 1!_`);
+      return await m.reply(`Reply to a video with *${m.prefix}vmix* to add video 1!`);
     }
 
     if (isVideo && !fs.existsSync(video1Path)) {
       const mediaBuffer = await downloadTargetMedia(m, target);
       fs.writeFileSync(video1Path, mediaBuffer);
-      return await m.reply(`_Added video 1! Now reply to a second video with *${m.prefix}vmix* to merge._`);
+      return await m.reply(`Added video 1! Now reply to a second video with *${m.prefix}vmix* to merge.`);
     }
 
     if (isVideo && fs.existsSync(video1Path) && !fs.existsSync(video2Path)) {
@@ -101,19 +101,19 @@ Sparky(
     }
 
     if (!fs.existsSync(video1Path) || !fs.existsSync(video2Path)) {
-      return await m.reply(`_Added video 1! Reply to the second video with *${m.prefix}vmix* to merge._`);
+      return await m.reply(`Added video 1! Reply to the second video with *${m.prefix}vmix* to merge.`);
     }
 
     try {
       await m.react("⏳");
-      await m.reply("_Merging videos, please wait..._");
+      await m.reply("Merging videos, please wait...");
       const result = await mergeVideos(video1Path, video2Path, outputPath, tempVmDir);
       await m.sendMsg(m.jid, result, { quoted: m }, "video");
       await m.react("✅");
     } catch (err) {
       console.error("vmix error:", err);
       await m.react("❌");
-      await m.reply("_Failed to merge videos: " + err.message + "_");
+      await m.reply("Failed to merge videos: " + err.message);
     } finally {
       await removeFiles([video1Path, video2Path, outputPath]);
     }
@@ -130,11 +130,11 @@ Sparky(
   async ({ m }) => {
     const { target, isVideo, isAudio } = detectMediaKind(m);
     if (isAudio && !isVideo) return;
-    if (!isVideo) return await m.reply("_Reply to a video!_");
+    if (!isVideo) return await m.reply("Reply to a video!");
 
     try {
       await m.react("⏳");
-      await m.reply("_Motion interpolating and rendering smooth slow motion..._");
+      await m.reply("Motion interpolating and rendering smooth slow motion...");
       const mediaBuffer = await downloadTargetMedia(m, target);
       const result = await interpolateSlowmoVideo(mediaBuffer);
       await m.sendMsg(m.jid, result, { quoted: m }, "video");
@@ -142,7 +142,7 @@ Sparky(
     } catch (err) {
       console.error("slowmo error:", err);
       await m.react("❌");
-      await m.reply("_Failed to process slowmo: " + err.message + "_");
+      await m.reply("Failed to process slowmo: " + err.message);
     }
   }
 );
@@ -157,14 +157,14 @@ Sparky(
   },
   async ({ m, args }) => {
     const { target, isVideo } = detectMediaKind(m);
-    if (!isVideo) return await m.reply("_Reply to a video!_");
+    if (!isVideo) return await m.reply("Reply to a video!");
 
     const fps = parseInt((args || "").trim(), 10) || 60;
-    if (fps < 15 || fps > 120) return await m.reply("_FPS must be between 15 and 120!_");
+    if (fps < 15 || fps > 120) return await m.reply("FPS must be between 15 and 120!");
 
     try {
       await m.react("⏳");
-      await m.reply(`_Interpolating video to ${fps} FPS... Please wait._`);
+      await m.reply(`Interpolating video to ${fps} FPS... Please wait.`);
       const mediaBuffer = await downloadTargetMedia(m, target);
       const result = await interpolateVideoFps(mediaBuffer, fps);
       await m.sendMsg(m.jid, result, { quoted: m }, "video");
@@ -172,7 +172,7 @@ Sparky(
     } catch (err) {
       console.error("interp error:", err);
       await m.react("❌");
-      await m.reply("_Failed to interpolate video: " + err.message + "_");
+      await m.reply("Failed to interpolate video: " + err.message);
     }
   }
 );

@@ -34,11 +34,11 @@ Sparky({
   desc: "Set a scheduled message to be sent at a specific time"
 }, async ({ m, args }) => {
   if (!m.quoted) {
-    return await m.reply("_Reply to the message you want to schedule!_\n\n*Format:*\n_.setschedule <jid>, <HH:MM AM/PM DD-MM-YYYY>_\n*Example:*\n_.setschedule 917012984396@s.whatsapp.net, 10:30 PM 19-11-2026_");
+    return await m.reply("Reply to the message you want to schedule!\n\n*Format:*\n.setschedule <jid>, <HH:MM AM/PM DD-MM-YYYY>\n*Example:*\n.setschedule 917012984396@s.whatsapp.net, 10:30 PM 19-11-2026");
   }
 
   if (!args || !args.includes(',')) {
-    return await m.reply("-> *Example:*\n_.setschedule <jid>, 10:30 PM 19-11-2026_\n_Or in current chat:_\n_.setschedule chat, 10:30 PM 19-11-2026_");
+    return await m.reply("-> *Example:*\n.setschedule <jid>, 10:30 PM 19-11-2026\nOr in current chat:\n.setschedule chat, 10:30 PM 19-11-2026");
   }
 
   const [idPart, ...timeParts] = args.split(',');
@@ -53,16 +53,16 @@ Sparky({
 
   const formattedDate = formatDateTime(timeStr);
   if (!formattedDate) {
-    return await m.reply("_Invalid Date/Time format!_\n\n_*Correct Format:*_ \`_HH:MM AM/PM DD-MM-YYYY_\`\n_*Example:*_ \`_10:30 PM 19-11-2026_\`");
+    return await m.reply("Invalid Date/Time format!\n\n*Correct Format:* `HH:MM AM/PM DD-MM-YYYY`\n*Example:* `10:30 PM 19-11-2026`");
   }
 
   const content = m.quoted.message;
   const res = await setSchedule(targetJid, formattedDate, "true", content);
 
   if (res.success) {
-    return await m.reply(`_Successfully scheduled message to be sent to ${targetJid} at ${timeStr}!_`);
+    return await m.reply(`Successfully scheduled message to be sent to ${targetJid} at ${timeStr}!`);
   } else {
-    return await m.reply(`_Failed to schedule: ${res.message}_`);
+    return await m.reply(`Failed to schedule: ${res.message}`);
   }
 });
 
@@ -73,11 +73,11 @@ Sparky({
   desc: "Set a scheduled message (alias for setschedule)"
 }, async ({ m, args }) => {
   if (!m.quoted) {
-    return await m.reply("_Reply to the message you want to schedule!_\n\n_*Format:*_\n_.schedule <jid>, <HH:MM AM/PM DD-MM-YYYY>_\n_*Example:*_\n_.schedule 917012984396@s.whatsapp.net, 10:30 PM 19-11-2026_");
+    return await m.reply("Reply to the message you want to schedule!\n\n*Format:*\n.schedule <jid>, <HH:MM AM/PM DD-MM-YYYY>\n*Example:*\n.schedule 917012984396@s.whatsapp.net, 10:30 PM 19-11-2026");
   }
 
   if (!args || !args.includes(',')) {
-    return await m.reply("_*Example:*_\n_.schedule <jid>, 10:30 PM 19-11-2026_\n_Or in current chat:_\n_.schedule chat, 10:30 PM 19-11-2026_");
+    return await m.reply("*Example:*\n.schedule <jid>, 10:30 PM 19-11-2026\nOr in current chat:\n.schedule chat, 10:30 PM 19-11-2026");
   }
 
   const [idPart, ...timeParts] = args.split(',');
@@ -92,16 +92,16 @@ Sparky({
 
   const formattedDate = formatDateTime(timeStr);
   if (!formattedDate) {
-    return await m.reply("_Invalid Date/Time format!_\n\n_*Correct Format:*_ \`_HH:MM AM/PM DD-MM-YYYY_\`\n_*Example:*_ \`_10:30 PM 19-11-2026_\`");
+    return await m.reply("Invalid Date/Time format!\n\n*Correct Format:* `HH:MM AM/PM DD-MM-YYYY`\n*Example:* `10:30 PM 19-11-2026`");
   }
 
   const content = m.quoted.message;
   const res = await setSchedule(targetJid, formattedDate, "true", content);
 
   if (res.success) {
-    return await m.reply(`_Successfully scheduled message to be sent to ${targetJid} at ${timeStr}!_`);
+    return await m.reply(`Successfully scheduled message to be sent to ${targetJid} at ${timeStr}!`);
   } else {
-    return await m.reply(`_Failed to schedule: ${res.message}_`);
+    return await m.reply(`Failed to schedule: ${res.message}`);
   }
 });
 
@@ -113,16 +113,16 @@ Sparky({
 }, async ({ m }) => {
   const { data } = await getSchedule();
   if (!data || data.length === 0) {
-    return await m.reply("_No active scheduled messages found._");
+    return await m.reply("No active scheduled messages found.");
   }
 
   const list = data.map((item, index) => {
     const dateFormatted = reformatDateTime(item.date);
     const contentType = item.content ? Object.keys(item.content)[0] || 'text' : 'unknown';
-    return `• _*${index + 1}.*_\n• _*JID:* ${item.jid}_\n• _*Time:* ${dateFormatted}_\n• _*Type:* ${contentType}_`;
+    return `• *${index + 1}.*\n• *JID:* ${item.jid}\n• *Time:* ${dateFormatted}\n• *Type:* ${contentType}`;
   }).join("\n\n");
 
-  return await m.reply(`_*SCHEDULED MESSAGES*_\n\n${list}`);
+  return await m.reply(`*SCHEDULED MESSAGES*\n\n${list}`);
 });
 
 Sparky({
@@ -132,7 +132,7 @@ Sparky({
   desc: "Delete a scheduled message"
 }, async ({ m, args }) => {
   if (!args || !args.includes(',')) {
-    return await m.reply("-> *Example:*\n_.deleteschedule <jid>, 10:30 PM 19-11-2026_\n_Or:_\n_.deleteschedule chat, 10:30 PM 19-11-2026_");
+    return await m.reply("-> *Example:*\n.deleteschedule <jid>, 10:30 PM 19-11-2026\nOr:\n.deleteschedule chat, 10:30 PM 19-11-2026");
   }
 
   const [idPart, ...timeParts] = args.split(',');
@@ -147,14 +147,14 @@ Sparky({
 
   const formattedDate = formatDateTime(timeStr);
   if (!formattedDate) {
-    return await m.reply("_Invalid Date/Time format!_\n\n_*Format:*_ \`_HH:MM AM/PM DD-MM-YYYY_\`\n_*Example:*_ \`_10:30 PM 19-11-2026_\`");
+    return await m.reply("Invalid Date/Time format!\n\n*Format:* `HH:MM AM/PM DD-MM-YYYY`\n*Example:* `10:30 PM 19-11-2026`");
   }
 
   const result = await delSchedule(targetJid, formattedDate);
   if (!result.status) {
-    return await m.reply("_Schedule not found._");
+    return await m.reply("Schedule not found.");
   }
-  return await m.reply("_Schedule successfully deleted._");
+  return await m.reply("Schedule successfully deleted.");
 });
 
 Sparky({
@@ -164,7 +164,7 @@ Sparky({
   desc: "Delete a scheduled message (alias for deleteschedule)"
 }, async ({ m, args }) => {
   if (!args || !args.includes(',')) {
-    return await m.reply("_*Example:*_\n_.delschedule <jid>, 10:30 PM 19-11-2026_\n_Or:_\n_.delschedule chat, 10:30 PM 19-11-2026_");
+    return await m.reply("*Example:*\n.delschedule <jid>, 10:30 PM 19-11-2026\nOr:\n.delschedule chat, 10:30 PM 19-11-2026");
   }
 
   const [idPart, ...timeParts] = args.split(',');
@@ -179,13 +179,13 @@ Sparky({
 
   const formattedDate = formatDateTime(timeStr);
   if (!formattedDate) {
-    return await m.reply("_Invalid Date/Time format!_\n\n_*Format:*_ \`_HH:MM AM/PM DD-MM-YYYY_\`\n_*Example:*_ \`_10:30 PM 19-11-2026_\`");
+    return await m.reply("Invalid Date/Time format!\n\n*Format:* `HH:MM AM/PM DD-MM-YYYY`\n*Example:* `10:30 PM 19-11-2026`");
   }
 
   const result = await delSchedule(targetJid, formattedDate);
   if (!result.status) {
-    return await m.reply("_Schedule not found._");
+    return await m.reply("Schedule not found.");
   }
-  return await m.reply("_Schedule successfully deleted._");
+  return await m.reply("Schedule successfully deleted.");
 });
 

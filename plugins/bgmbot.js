@@ -29,7 +29,7 @@ Sparky(
       if (mongoose.connection.readyState === 1) {
         await setData("bot", "true", "true", "BGMBOT");
       }
-      return await m.reply("_BGM Bot activated._");
+      return await m.reply("BGM Bot activated.");
     }
 
     if (subcmd === "off") {
@@ -37,16 +37,16 @@ Sparky(
       if (mongoose.connection.readyState === 1) {
         await setData("bot", "false", "false", "BGMBOT");
       }
-      return await m.reply("_BGM Bot deactivated._");
+      return await m.reply("BGM Bot deactivated.");
     }
 
     if (subcmd === "list") {
       const currentBgm = await getActiveBgm();
       const keys = Object.keys(currentBgm);
-      if (keys.length === 0) return await m.reply("_No BGM triggers found!_");
+      if (keys.length === 0) return await m.reply("No BGM triggers found!");
       const { isUsingCustomGist } = getBgmStatus();
       const sourceLabel = isUsingCustomGist ? "GitHub Gist" : "Default Predefined";
-      return await m.reply(`_*BGM Triggers (${keys.length})* [${sourceLabel}]_\n\n${keys.join(", ")}`);
+      return await m.reply(`*BGM Triggers (${keys.length})* [${sourceLabel}]\n\n${keys.join(", ")}`);
     }
 
     if (subcmd === "bgms") {
@@ -59,15 +59,15 @@ Sparky(
         if (status.isUsingCustomGist) {
           const syncDate = status.lastFetched ? new Date(status.lastFetched).toLocaleString() : "Never";
           return await m.reply(
-            `_*BGM GIST CONFIGURATION*_\n\n` +
-              `• _*Current Source:* GitHub Gist_\n` +
-              `• _*Gist URL:* ${status.activeGistUrl}_\n` +
-              `• _*Total BGMs:* ${count}_\n` +
-              `• _*Last Synced:* ${syncDate}_\n\n` +
-              `_*Available Options:*_\n` +
-              `• _\`${m.prefix}bgm bgms <URL>\` - Update Gist URL_\n` +
-              `• _\`${m.prefix}bgm bgms sync\` - Force sync with Gist_\n` +
-              `• _\`${m.prefix}bgm bgms reset\` - Reset to default predefined list_`
+            `*BGM GIST CONFIGURATION*\n\n` +
+              `• *Current Source:* GitHub Gist\n` +
+              `• *Gist URL:* ${status.activeGistUrl}\n` +
+              `• *Total BGMs:* ${count}\n` +
+              `• *Last Synced:* ${syncDate}\n\n` +
+              `*Available Options:*\n` +
+              `• \`${m.prefix}bgm bgms <URL>\` - Update Gist URL\n` +
+              `• \`${m.prefix}bgm bgms sync\` - Force sync with Gist\n` +
+              `• \`${m.prefix}bgm bgms reset\` - Reset to default predefined list`
           );
         }
         return await m.reply(
@@ -91,47 +91,47 @@ Sparky(
       if (action === "reset" || action === "default") {
         await resetToDefault();
         const { defaultBgmCount } = getBgmStatus();
-        return await m.reply(`_BGM collection reset to default predefined list (${defaultBgmCount} BGMs)._`);
+        return await m.reply(`BGM collection reset to default predefined list (${defaultBgmCount} BGMs).`);
       }
 
       if (action === "sync" || action === "refresh") {
         if (!status.isUsingCustomGist || !status.rawGistUrl) {
-          return await m.reply(`_No GitHub Gist is currently configured. Use \`${m.prefix}bgm bgms <URL>\` to set one._`);
+          return await m.reply(`No GitHub Gist is currently configured. Use \`${m.prefix}bgm bgms <URL>\` to set one.`);
         }
         try {
-          await m.reply("_Syncing latest BGMs from GitHub Gist..._");
+          await m.reply("Syncing latest BGMs from GitHub Gist...");
           const synced = await syncBgmFromGist(true);
-          return await m.reply(`_Successfully synchronized ${Object.keys(synced).length} BGMs from GitHub Gist!_`);
+          return await m.reply(`Successfully synchronized ${Object.keys(synced).length} BGMs from GitHub Gist!`);
         } catch (err) {
-          return await m.reply(`_Failed to sync from GitHub Gist:_\n\n_${err.message}_`);
+          return await m.reply(`Failed to sync from GitHub Gist:\n\n${err.message}`);
         }
       }
 
       const parsed = parseGistUrl(gistInput);
       if (!parsed) {
         return await m.reply(
-          `_Invalid GitHub Gist URL!_\n\n` +
-            `_Please provide a valid GitHub Gist URL, such as:_\n` +
-            `• _https://gist.github.com/<username>/<gist_id>_\n` +
-            `• _https://gist.githubusercontent.com/<username>/<gist_id>/raw_`
+          `Invalid GitHub Gist URL!\n\n` +
+            `Please provide a valid GitHub Gist URL, such as:\n` +
+            `• https://gist.github.com/<username>/<gist_id>\n` +
+            `• https://gist.githubusercontent.com/<username>/<gist_id>/raw`
         );
       }
 
       try {
-        await m.reply("_Fetching and validating BGMs from GitHub Gist..._");
+        await m.reply("Fetching and validating BGMs from GitHub Gist...");
         const fetchedData = await fetchGistBgm(parsed.rawUrl);
         const cleanUrl = gistInput.replace(/^[<"']+|[>"']+$/g, "").trim();
         await setCustomGist(cleanUrl, parsed.rawUrl, fetchedData);
         const count = Object.keys(fetchedData).length;
         return await m.reply(
-          `_Successfully imported ${count} BGMs from GitHub Gist!_\n\n` +
-            `• _*Source:* GitHub Gist (${parsed.user})_\n` +
-            `• _*Total BGMs:* ${count}_\n` +
-            `• _*URL:* ${cleanUrl}_\n\n` +
-            `_Changes to your Gist will be automatically synchronized._`
+          `Successfully imported ${count} BGMs from GitHub Gist!\n\n` +
+            `• *Source:* GitHub Gist (${parsed.user})\n` +
+            `• *Total BGMs:* ${count}\n` +
+            `• *URL:* ${cleanUrl}\n\n` +
+            `Changes to your Gist will be automatically synchronized.`
         );
       } catch (error) {
-        return await m.reply(`_Failed to import BGMs from GitHub Gist!_\n\n• _*Error:* ${error.message}_`);
+        return await m.reply(`Failed to import BGMs from GitHub Gist!\n\n• *Error:* ${error.message}`);
       }
     }
 
@@ -141,17 +141,17 @@ Sparky(
     const source = isUsingCustomGist ? "GitHub Gist" : "Default Predefined";
 
     return await m.reply(
-      `_*BGM BOT STATUS*_\n\n` +
-        `• _*Status:* ${enabledText}_\n` +
-        `• _*Source:* ${source}_\n` +
-        `• _*Total BGMs:* ${Object.keys(currentBgm).length}_\n\n` +
-        `_*Usage:*_\n` +
-        `• _\`${m.prefix}bgm on\` - Activate BGM Bot_\n` +
-        `• _\`${m.prefix}bgm off\` - Deactivate BGM Bot_\n` +
-        `• _\`${m.prefix}bgm list\` - List all BGM triggers_\n` +
-        `• _\`${m.prefix}bgm bgms <URL>\` - Import BGMs from GitHub Gist_\n` +
-        `• _\`${m.prefix}bgm bgms\` - View Gist configuration_\n` +
-        `• _\`${m.prefix}bgm bgms reset\` - Reset to default predefined BGMs_`
+      `*BGM BOT STATUS*\n\n` +
+        `• *Status:* ${enabledText}\n` +
+        `• *Source:* ${source}\n` +
+        `• *Total BGMs:* ${Object.keys(currentBgm).length}\n\n` +
+        `*Usage:*\n` +
+        `• \`${m.prefix}bgm on\` - Activate BGM Bot\n` +
+        `• \`${m.prefix}bgm off\` - Deactivate BGM Bot\n` +
+        `• \`${m.prefix}bgm list\` - List all BGM triggers\n` +
+        `• \`${m.prefix}bgm bgms <URL>\` - Import BGMs from GitHub Gist\n` +
+        `• \`${m.prefix}bgm bgms\` - View Gist configuration\n` +
+        `• \`${m.prefix}bgm bgms reset\` - Reset to default predefined BGMs`
     );
   }
 );

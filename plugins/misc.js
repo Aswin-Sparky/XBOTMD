@@ -58,7 +58,7 @@ Sparky({
 	async ({
 		m
 	}) => {
-		return await m.reply(`_Runtime : ${await m.runtime()}_`);
+		return await m.reply(`Runtime : ${await m.runtime()}`);
 	});
 
 
@@ -72,11 +72,11 @@ Sparky({
 		m
 	}) => {
 		const start = new Date().getTime();
-		let pong = await m.sendMsg(m.jid, "_Checking Ping..._", {
+		let pong = await m.sendMsg(m.jid, "Checking Ping...", {
 			quoted: m
 		});
 		const end = new Date().getTime();
-		return await m.sendMsg(m.jid, `_${config.PING} : ${end - start} ms_`, {
+		return await m.sendMsg(m.jid, `${config.PING} : ${end - start} ms`, {
 			edit: pong.key
 		});
 	});
@@ -101,13 +101,13 @@ Sparky({
 	category: "misc",
 	desc: "Save quoted message to your personal chat / DM"
 }, async ({ m, client }) => {
-	if (!m.quoted) return await m.reply("_Reply to any message to save it!_");
+	if (!m.quoted) return await m.reply("Reply to any message to save it!");
 	const targetJid = client.user.id.split(':')[0] + '@s.whatsapp.net';
 	try {
 		await m.forwardMessage(targetJid, m.quoted.message);
 		return await m.react('💾');
 	} catch (e) {
 		console.error("Save error:", e);
-		return await m.reply("_Failed to save message._");
+		return await m.reply("Failed to save message.");
 	}
 });

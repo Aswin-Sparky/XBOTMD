@@ -50,7 +50,7 @@ async function getYouTubeQualities(videoUrl) {
 }
 
 async function downloadAndSendVideo({ m, client, videoUrl, quality, title }) {
-  await m.reply(`_Downloading *${title || "video"}* in ${quality.label}... Please wait._`);
+  await m.reply(`Downloading *${title || "video"}* in ${quality.label}... Please wait.`);
 
   let tempDir = null;
   try {
@@ -123,7 +123,7 @@ async function downloadAndSendVideo({ m, client, videoUrl, quality, title }) {
       if (ok) return;
       throw new Error("Innertube/SABR fallback failed");
     } catch (fallbackErr) {
-      await m.reply("_Error downloading video: " + (fallbackErr.message || dlpErr.message) + "_");
+      await m.reply("Error downloading video: " + (fallbackErr.message || dlpErr.message));
     }
   } finally {
     if (tempDir && fs.existsSync(tempDir)) {

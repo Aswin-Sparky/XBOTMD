@@ -15,12 +15,12 @@ Sparky(
   },
   async ({ m }) => {
     return await m.reply(
-      `_There are three types of filter:_\n\n` +
-      `_1 ${m.prefix}cfilter - Sets filter in specific group/chat_\n\n` +
-      `_2 ${m.prefix}dfilter - Sets filter in all DMs (inbox)_\n\n` +
-      `_3 ${m.prefix}gfilter - Sets filter in all groups_\n\n` +
-      `_Use ${m.prefix}stop command to delete a filter_\n\n` +
-      `_(Example: ${m.prefix}cfilter "Hi" "Hello")_`
+      `There are three types of filter:\n\n` +
+      `1 ${m.prefix}cfilter - Sets filter in specific group/chat\n\n` +
+      `2 ${m.prefix}dfilter - Sets filter in all DMs (inbox)\n\n` +
+      `3 ${m.prefix}gfilter - Sets filter in all groups\n\n` +
+      `Use ${m.prefix}stop command to delete a filter\n\n` +
+      `(Example: ${m.prefix}cfilter "Hi" "Hello")`
     );
   }
 );
@@ -34,11 +34,11 @@ Sparky(
   },
   async ({ m }) => {
     return await m.reply(
-      `_To stop (delete) a filter, use:_\n\n` +
-      `_1 ${m.prefix}cstop - Deletes filter in specific group/chat_\n\n` +
-      `_2 ${m.prefix}dstop - Deletes filter in all DMs (inbox)_\n\n` +
-      `_3 ${m.prefix}gstop - Deletes filter in all groups_\n\n` +
-      `_(Example: ${m.prefix}cstop "hello")_`
+      `To stop (delete) a filter, use:\n\n` +
+      `1 ${m.prefix}cstop - Deletes filter in specific group/chat\n\n` +
+      `2 ${m.prefix}dstop - Deletes filter in all DMs (inbox)\n\n` +
+      `3 ${m.prefix}gstop - Deletes filter in all groups\n\n` +
+      `(Example: ${m.prefix}cstop "hello")`
     );
   }
 );
@@ -56,13 +56,13 @@ Sparky(
     if (m.quoted && m.quoted.text && matches && matches.length > 0) {
       const pattern = matches[0].replace(/['"“]+/g, "").trim();
       await setFilter(m.jid, pattern, m.quoted.text, matches[0][0] === "'");
-      return await m.reply(`_Set "${pattern}" to this chat's filter._`);
+      return await m.reply(`Set "${pattern}" to this chat's filter.`);
     }
 
     if (!matches) {
       const filters = await getFilter(m.jid);
       if (!filters || filters.length === 0) {
-        return await m.reply("_No filters set in this chat._");
+        return await m.reply("No filters set in this chat.");
       }
       let msg = "_Your filters in this chat:_\n\n";
       filters.forEach((f) => {
@@ -72,13 +72,13 @@ Sparky(
     }
 
     if (matches.length < 2) {
-      return await m.reply(`_Wrong format! Use: \`${m.prefix}cfilter "input" "output"\`_`);
+      return await m.reply(`Wrong format! Use: \`${m.prefix}cfilter "input" "output"\``);
     }
 
     const pattern = matches[0].replace(/['"“]+/g, "").trim();
     const text = matches[1].replace(/['"“]+/g, "").replace(/#/g, "\n");
     await setFilter(m.jid, pattern, text, matches[0][0] === "'");
-    return await m.reply(`_Successfully set "${pattern}" as filter in this chat._`);
+    return await m.reply(`Successfully set "${pattern}" as filter in this chat.`);
   }
 );
 
@@ -95,13 +95,13 @@ Sparky(
     if (m.quoted && m.quoted.text && matches && matches.length > 0) {
       const pattern = matches[0].replace(/['"“]+/g, "").trim();
       await setGFilter(pattern, m.quoted.text, matches[0][0] === "'");
-      return await m.reply(`_Set "${pattern}" to all groups' filter._`);
+      return await m.reply(`Set "${pattern}" to all groups' filter.`);
     }
 
     if (!matches) {
       const filters = await getGFilter();
       if (!filters || filters.length === 0) {
-        return await m.reply("_No filters set to all groups._");
+        return await m.reply("No filters set to all groups.");
       }
       let msg = "_Your global group filters:_\n\n";
       filters.forEach((f) => {
@@ -111,13 +111,13 @@ Sparky(
     }
 
     if (matches.length < 2) {
-      return await m.reply(`_Wrong format! Use: \`${m.prefix}gfilter "input" "output"\`_`);
+      return await m.reply(`Wrong format! Use: \`${m.prefix}gfilter "input" "output"\``);
     }
 
     const pattern = matches[0].replace(/['"“]+/g, "").trim();
     const text = matches[1].replace(/['"“]+/g, "").replace(/#/g, "\n");
     await setGFilter(pattern, text, matches[0][0] === "'");
-    return await m.reply(`_Successfully set "${pattern}" to all groups' filter._`);
+    return await m.reply(`Successfully set "${pattern}" to all groups' filter.`);
   }
 );
 
@@ -134,13 +134,13 @@ Sparky(
     if (m.quoted && m.quoted.text && matches && matches.length > 0) {
       const pattern = matches[0].replace(/['"“]+/g, "").trim();
       await setDFilter(pattern, m.quoted.text, matches[0][0] === "'");
-      return await m.reply(`_Set "${pattern}" to DM filter._`);
+      return await m.reply(`Set "${pattern}" to DM filter.`);
     }
 
     if (!matches) {
       const filters = await getDFilter();
       if (!filters || filters.length === 0) {
-        return await m.reply("_No filters set in DM._");
+        return await m.reply("No filters set in DM.");
       }
       let msg = "_Your DM filters:_\n\n";
       filters.forEach((f) => {
@@ -150,13 +150,13 @@ Sparky(
     }
 
     if (matches.length < 2) {
-      return await m.reply(`_Wrong format! Use: \`${m.prefix}dfilter "input" "output"\`_`);
+      return await m.reply(`Wrong format! Use: \`${m.prefix}dfilter "input" "output"\``);
     }
 
     const pattern = matches[0].replace(/['"“]+/g, "").trim();
     const text = matches[1].replace(/['"“]+/g, "").replace(/#/g, "\n");
     await setDFilter(pattern, text, matches[0][0] === "'");
-    return await m.reply(`_Successfully set "${pattern}" to DM filter._`);
+    return await m.reply(`Successfully set "${pattern}" to DM filter.`);
   }
 );
 
@@ -171,14 +171,14 @@ Sparky(
     const raw = args || "";
     const matches = raw.match(/['"“](.*?)['"“]/gsm) || (raw.trim() ? [raw.trim()] : null);
     if (!matches || !matches[0]) {
-      return await m.reply(`_Wrong format!_\n_*Example:*_ \`${m.prefix}cstop "hello"\``);
+      return await m.reply(`Wrong format!\n*Example:* \`${m.prefix}cstop "hello"\``);
     }
     const pattern = matches[0].replace(/['"“]+/g, "").trim();
     const del = await deleteFilter(m.jid, pattern);
     if (!del) {
-      return await m.reply("_There are no filters like this in this chat._");
+      return await m.reply("There are no filters like this in this chat.");
     }
-    return await m.reply(`_Successfully deleted filter "${pattern}" from this chat._`);
+    return await m.reply(`Successfully deleted filter "${pattern}" from this chat.`);
   }
 );
 
@@ -193,14 +193,14 @@ Sparky(
     const raw = args || "";
     const matches = raw.match(/['"“](.*?)['"“]/gsm) || (raw.trim() ? [raw.trim()] : null);
     if (!matches || !matches[0]) {
-      return await m.reply(`_Wrong format!_\n_*Example:*_ \`${m.prefix}gstop "hello"\``);
+      return await m.reply(`Wrong format!\n*Example:* \`${m.prefix}gstop "hello"\``);
     }
     const pattern = matches[0].replace(/['"“]+/g, "").trim();
     const del = await deleteGFilter(pattern);
     if (!del) {
-      return await m.reply("_There are no Group filters like this._");
+      return await m.reply("There are no Group filters like this.");
     }
-    return await m.reply(`_Successfully deleted "${pattern}" from all groups' filter._`);
+    return await m.reply(`Successfully deleted "${pattern}" from all groups' filter.`);
   }
 );
 
@@ -215,14 +215,14 @@ Sparky(
     const raw = args || "";
     const matches = raw.match(/['"“](.*?)['"“]/gsm) || (raw.trim() ? [raw.trim()] : null);
     if (!matches || !matches[0]) {
-      return await m.reply(`_Wrong format!_\n_*Example:*_ \`${m.prefix}dstop "hello"\``);
+      return await m.reply(`Wrong format!\n*Example:* \`${m.prefix}dstop "hello"\``);
     }
     const pattern = matches[0].replace(/['"“]+/g, "").trim();
     const del = await deleteDFilter(pattern);
     if (!del) {
-      return await m.reply("_There are no DM filters like this._");
+      return await m.reply("There are no DM filters like this.");
     }
-    return await m.reply(`_Successfully deleted "${pattern}" from all DMs filter._`);
+    return await m.reply(`Successfully deleted "${pattern}" from all DMs filter.`);
   }
 );
 

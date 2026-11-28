@@ -23,23 +23,23 @@ Sparky({
 	if (trimmed.toLowerCase() === 'list') {
 		const plugins = await externalPlugins.findAll();
 		if (!plugins || plugins.length < 1) {
-			return await m.reply("_No external plugins installed_");
+			return await m.reply("No external plugins installed");
 		}
 		const message = plugins.map((plugin, index) => {
 			const pName = plugin.name || plugin.dataValues?.name;
 			const pUrl = plugin.url || plugin.dataValues?.url;
-			return `_${index + 1}. ${pName}: ${pUrl}_`;
+			return `${index + 1}. ${pName}: ${pUrl}`;
 		}).join("\n");
 		return await m.reply(message);
 	}
 
 	if (!trimmed) {
-		return await m.reply('_Send a plugin URL to install._\n_Example: .plugin https://gist.github.com/... or https://github.com/..._');
+		return await m.reply('Send a plugin URL to install.\nExample: .plugin https://gist.github.com/... or https://github.com/...');
 	}
 
 	const rawUrls = (trimmed.match(/https?:\/\/[^\s]+/g) || []);
 	if (!rawUrls.length) {
-		return await m.reply('_Invalid url. Provide a valid plugin URL._');
+		return await m.reply('Invalid url. Provide a valid plugin URL.');
 	}
 	
 	const installed = [];
@@ -47,7 +47,7 @@ Sparky({
 		try {
 			const code = await fetchPluginCode(rawUrl);
 			if (!code || typeof code !== 'string' || code.trim().startsWith('<')) {
-				return await m.reply(`_Failed to retrieve valid JavaScript code from:_\n${rawUrl}`);
+				return await m.reply(`Failed to retrieve valid JavaScript code from:\n${rawUrl}`);
 			}
 
 			const name = extractPluginName(code, rawUrl);
@@ -68,10 +68,10 @@ Sparky({
 			}
 		} catch (err) {
 			console.error(`Failed to install plugin from (${rawUrl}):`, err.message);
-			return await m.reply(`_Failed to install plugin: ${err.message}_`);
+			return await m.reply(`Failed to install plugin: ${err.message}`);
 		}
 	}
-	return await m.reply(installed.length ? `_New plugin installed: ${installed.join(', ')}_` : '_No plugins installed._');
+	return await m.reply(installed.length ? `New plugin installed: ${installed.join(', ')}` : 'No plugins installed.');
 });
 
 Sparky({
@@ -83,14 +83,14 @@ Sparky({
 	m,
 	args
 }) => {
-	if (!args) return m.reply("_Enter the plugin name to remove, or use 'all' to remove all plugins._");
+	if (!args) return m.reply("Enter the plugin name to remove, or use 'all' to remove all plugins.");
 	const target = args.trim();
 	const plugins = target.toLowerCase() === 'all'
 		? await externalPlugins.findAll()
 		: await externalPlugins.findAll({ where: { name: target } });
 
 	if (!plugins || !plugins.length) {
-		return m.reply(target.toLowerCase() === 'all' ? "_No plugins found to remove._" : `_Plugin '${target}' not found._`);
+		return m.reply(target.toLowerCase() === 'all' ? "No plugins found to remove." : `Plugin '${target}' not found.`);
 	}
 
 	const uninstalled = [];
@@ -112,7 +112,7 @@ Sparky({
 			console.error(`Failed to remove plugin '${pluginName}':`, err.message);
 		}
 	}
-	return await m.reply(uninstalled.length ? `_Plugins uninstalled: ${uninstalled.join(', ')}_` : "_No plugins were uninstalled._");
+	return await m.reply(uninstalled.length ? `Plugins uninstalled: ${uninstalled.join(', ')}` : "No plugins were uninstalled.");
 });
 
 Sparky({
@@ -125,12 +125,12 @@ Sparky({
 }) => {
 	const plugins = await externalPlugins.findAll();
 	if (!plugins || plugins.length < 1) {
-		return await m.reply("_No external plugins installed_");
+		return await m.reply("No external plugins installed");
 	}
 	const message = plugins.map((plugin, index) => {
 		const pName = plugin.name || plugin.dataValues?.name;
 		const pUrl = plugin.url || plugin.dataValues?.url;
-		return `_${index + 1}. ${pName}: ${pUrl}_`;
+		return `${index + 1}. ${pName}: ${pUrl}`;
 	}).join("\n");
 	return await m.reply(message);
 });

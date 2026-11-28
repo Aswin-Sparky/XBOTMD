@@ -32,7 +32,7 @@ Sparky(
 
             return await m.reply(fancy.apply(selectedStyle, inputText));
         } catch (e) {
-            return await m.reply(`_Error:_\n_${e}_`);
+            return await m.reply(`Error:\n${e}`);
         }
     }
 );

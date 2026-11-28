@@ -102,10 +102,10 @@ Sparky({
                 const matchesName = cmdName && (cmdName === query || cmdName === cleanQuery);
                 const matchesRegex = i.name instanceof RegExp && (i.name.test(args) || i.name.test((m.prefix || '.') + cleanQuery));
                 if (matchesName || matchesRegex) {
-                    return await m.reply(style(`• _*Command:* ${cmdName || cleanQuery}_\n• _*Description:* ${(i.desc || 'No description').toLowerCase()}_`));
+                    return await m.reply(style(`• *Command:* ${cmdName || cleanQuery}\n• *Description:* ${(i.desc || 'No description').toLowerCase()}`));
                 }
             }
-            return await m.reply(style("_oops command not found_"));
+            return await m.reply(style("oops command not found"));
         } else {
             let [date, time] = new Date().toLocaleString("en-IN", {
                 timeZone: config.TIMEZONE || "Asia/Kolkata"

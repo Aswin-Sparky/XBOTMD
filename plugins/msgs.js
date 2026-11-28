@@ -9,12 +9,12 @@ Sparky(
     category: "group",
   },
   async ({ m, client, args }) => {
-    if (!m.isGroup) return await m.reply("_This command only works in groups!_");
+    if (!m.isGroup) return await m.reply("This command only works in groups!");
 
     const query = (args || "").trim().toLowerCase();
     const shouldKick = query.includes("kick");
     if (shouldKick && !m.botIsAdmin) {
-      return await m.reply("_I must be an admin to kick members!_");
+      return await m.reply("I must be an admin to kick members!");
     }
 
     const groupMeta = await client.groupMetadata(m.jid);
@@ -65,7 +65,7 @@ Sparky(
     }
 
     if (inactive.length === 0) {
-      return await m.reply("_No inactive members found matching the criteria!_");
+      return await m.reply("No inactive members found matching the criteria!");
     }
 
     if (shouldKick) {
@@ -75,7 +75,7 @@ Sparky(
       const toKick = inactive.filter((u) => !adminJids.has(u));
 
       if (toKick.length === 0) {
-        return await m.reply("_All inactive members found are group admins and cannot be kicked!_");
+        return await m.reply("All inactive members found are group admins and cannot be kicked!");
       }
 
       await client.sendMessage(m.jid, {

@@ -15,10 +15,10 @@ Sparky({
             delete: true,
             lastMessages: [{ key: m.key, messageTimestamp: m.messageTimestamp }]
         }, m.jid);
-        return await m.reply("_Chat Cleared.._");
+        return await m.reply("Chat Cleared..");
     } catch (e) {
         console.error("Clear error:", e);
-        return await m.reply("_Failed to clear chat: " + e.message + "_");
+        return await m.reply("Failed to clear chat: " + e.message);
     }
 });
 
@@ -38,10 +38,10 @@ Sparky({
             archive: true,
             lastMessages: [lastMsg]
         }, m.jid);
-        return await m.reply("_Chat Archived.._");
+        return await m.reply("Chat Archived..");
     } catch (e) {
         console.error("Archive error:", e);
-        return await m.reply("_Failed to archive chat: " + e.message + "_");
+        return await m.reply("Failed to archive chat: " + e.message);
     }
 });
 
@@ -61,10 +61,10 @@ Sparky({
             archive: false,
             lastMessages: [lastMsg]
         }, m.jid);
-        return await m.reply("_Chat Unarchived.._");
+        return await m.reply("Chat Unarchived..");
     } catch (e) {
         console.error("Unarchive error:", e);
-        return await m.reply("_Failed to unarchive chat: " + e.message + "_");
+        return await m.reply("Failed to unarchive chat: " + e.message);
     }
 });
 
@@ -79,10 +79,10 @@ Sparky({
         await client.chatModify({
             pin: true
         }, m.jid);
-        return await m.reply("_Chat Pinned.._");
+        return await m.reply("Chat Pinned..");
     } catch (e) {
         console.error("Chatpin error:", e);
-        return await m.reply("_Failed to pin chat: " + e.message + "_");
+        return await m.reply("Failed to pin chat: " + e.message);
     }
 });
 
@@ -97,10 +97,10 @@ Sparky({
         await client.chatModify({
             pin: false
         }, m.jid);
-        return await m.reply("_Chat Unpinned.._");
+        return await m.reply("Chat Unpinned..");
     } catch (e) {
         console.error("Unpin error:", e);
-        return await m.reply("_Failed to unpin chat: " + e.message + "_");
+        return await m.reply("Failed to unpin chat: " + e.message);
     }
 });
 
@@ -114,7 +114,7 @@ Sparky({
     try {
         if (!m.quoted) {
             return await m.reply(
-                "_Reply to a message to pin it!_\n\n" +
+                "Reply to a message to pin it!\n\n" +
                 "*Duration options:*\n" +
                 "• `.msgpin 24` (pin for 24 hours)\n" +
                 "• `.msgpin 7` (pin for 7 days)\n" +
@@ -141,14 +141,14 @@ Sparky({
         });
 
         if (isUnpin) {
-            return await m.reply("_Message unpinned successfully!_");
+            return await m.reply("Message unpinned successfully!");
         } else {
             const label = choice === "7" ? "7 days" : choice === "30" ? "30 days" : "24 hours";
-            return await m.reply(`_Message pinned for ${label}!_`);
+            return await m.reply(`Message pinned for ${label}!`);
         }
     } catch (e) {
         console.error("Msgpin error:", e);
-        return await m.reply("_Failed to pin/unpin message: " + e.message + "_");
+        return await m.reply("Failed to pin/unpin message: " + e.message);
     }
 });
 
@@ -161,7 +161,7 @@ Sparky({
     desc: "Forward quoted message to current chat or specified JID/number"
 }, async ({ m, client, args }) => {
     try {
-        if (!m.quoted) return await m.reply("_Reply to a message to forward it!_");
+        if (!m.quoted) return await m.reply("Reply to a message to forward it!");
 
         let targetJid = m.jid;
         if (args && args.trim()) {
@@ -175,10 +175,10 @@ Sparky({
         }
 
         await m.forwardMessage(targetJid, m.quoted.message);
-        return await m.reply(`_Message forwarded ${targetJid === m.jid ? 'successfully' : 'to ' + targetJid}!_`);
+        return await m.reply(`Message forwarded ${targetJid === m.jid ? 'successfully' : 'to ' + targetJid}!`);
     } catch (e) {
         console.error("Forward error:", e);
-        return await m.reply("_Failed to forward message: " + e.message + "_");
+        return await m.reply("Failed to forward message: " + e.message);
     }
 });
 
@@ -190,15 +190,15 @@ Sparky({
 }, async ({ m, client, args }) => {
     try {
         if (!m.quoted || (!m.quoted.message?.imageMessage && !m.quoted.message?.videoMessage && !m.quoted.message?.documentMessage)) {
-            return await m.reply("_Reply to an image, video, or document to change its caption!_");
+            return await m.reply("Reply to an image, video, or document to change its caption!");
         }
         if (!args || !args.trim()) {
-            return await m.reply("_Need a new caption! Example: .caption My new title_");
+            return await m.reply("Need a new caption! Example: .caption My new title");
         }
         await m.forwardMessage(m.jid, m.quoted.message, { caption: args.trim() });
     } catch (e) {
         console.error("Caption error:", e);
-        return await m.reply("_Failed to send media with new caption: " + e.message + "_");
+        return await m.reply("Failed to send media with new caption: " + e.message);
     }
 });
 
@@ -215,17 +215,17 @@ Sparky({
         const myJid = (client.user?.id || m.sender).split(':')[0] + '@s.whatsapp.net';
         if (args && args.trim().toLowerCase() === "remove") {
             await client.removeProfilePicture(myJid);
-            return await m.reply("_Profile Picture Removed!_");
+            return await m.reply("Profile Picture Removed!");
         }
         if (!m.quoted || (!m.quoted.message?.imageMessage)) {
-            return await m.reply("_Reply to an image to set your profile picture!_\n_Or type `.setpp remove` to remove it._");
+            return await m.reply("Reply to an image to set your profile picture!\nOr type `.setpp remove` to remove it.");
         }
         const media = await m.quoted.download();
         await client.updateProfilePicture(myJid, media);
-        return await m.reply("_Profile Picture Updated Successfully!_");
+        return await m.reply("Profile Picture Updated Successfully!");
     } catch (e) {
         console.error("setpp error:", e);
-        return await m.reply("_Failed to update profile picture: " + e.message + "_");
+        return await m.reply("Failed to update profile picture: " + e.message);
     }
 });
 
@@ -239,13 +239,13 @@ Sparky({
     try {
         args = args || m.quoted?.text;
         if (!args || !args.trim()) {
-            return await m.reply("_Need status text!*\n*Example: .setstatus Hey there! I am using WhatsApp._");
+            return await m.reply("Need status text!*\n*Example: .setstatus Hey there! I am using WhatsApp.");
         }
         await client.updateProfileStatus(args.trim());
-        return await m.reply("_Profile bio status updated!_");
+        return await m.reply("Profile bio status updated!");
     } catch (e) {
         console.error("setstatus error:", e);
-        return await m.reply("_Failed to update profile status: " + e.message + "_");
+        return await m.reply("Failed to update profile status: " + e.message);
     }
 });
 
@@ -284,7 +284,7 @@ Sparky({
         }, { quoted: m });
     } catch (err) {
         console.error("getprivacy error:", err);
-        return await m.reply("_Failed to fetch privacy settings: " + err.message + "_");
+        return await m.reply("Failed to fetch privacy settings: " + err.message);
     }
 });
 
@@ -295,12 +295,12 @@ Sparky({
     alias: ["profile", "profileprivacy"],
     desc: "Changes profile picture privacy settings (*all*, *contacts*, *contact_blacklist*, *none*)"
 }, async ({ m, args, client }) => {
-    if (!args) return await m.reply(`_*Example:-* mypp all_\n_to change *profile picture* privacy settings_`);
+    if (!args) return await m.reply(`*Example:-* mypp all\nto change *profile picture* privacy settings`);
     const available_privacy = ['all', 'contacts', 'contact_blacklist', 'none'];
     const val = args.trim().toLowerCase();
-    if (!available_privacy.includes(val)) return await m.reply(`_Action must be one of: *${available_privacy.join('/')}*_`);
+    if (!available_privacy.includes(val)) return await m.reply(`Action must be one of: *${available_privacy.join('/')}*`);
     await client.updateProfilePicturePrivacy(val);
-    await m.reply(`_Profile Picture Privacy Updated to *${val}*_`);
+    await m.reply(`Profile Picture Privacy Updated to *${val}*`);
 });
 
 Sparky({
@@ -310,12 +310,12 @@ Sparky({
     alias: ["status", "statusprivacy"],
     desc: "Changes status privacy settings (*all*, *contacts*, *contact_blacklist*, *none*)"
 }, async ({ m, args, client }) => {
-    if (!args) return await m.reply(`_*Example:-* mystatus all_\n_to change *status* privacy settings_`);
+    if (!args) return await m.reply(`*Example:-* mystatus all\nto change *status* privacy settings`);
     const available_privacy = ['all', 'contacts', 'contact_blacklist', 'none'];
     const val = args.trim().toLowerCase();
-    if (!available_privacy.includes(val)) return await m.reply(`_Action must be one of: *${available_privacy.join('/')}*_`);
+    if (!available_privacy.includes(val)) return await m.reply(`Action must be one of: *${available_privacy.join('/')}*`);
     await client.updateStatusPrivacy(val);
-    await m.reply(`_Status Privacy Updated to *${val}*_`);
+    await m.reply(`Status Privacy Updated to *${val}*`);
 });
 
 Sparky({
@@ -324,12 +324,12 @@ Sparky({
     category: "whatsapp",
     desc: "Changes online privacy settings (*all*, *match_last_seen*)"
 }, async ({ m, args, client }) => {
-    if (!args) return await m.reply(`_*Example:-* online all_\n_to change *online* privacy settings_`);
+    if (!args) return await m.reply(`*Example:-* online all\nto change *online* privacy settings`);
     const available_privacy = ['all', 'match_last_seen'];
     const val = args.trim().toLowerCase();
-    if (!available_privacy.includes(val)) return await m.reply(`_Action must be one of: *${available_privacy.join('/')}*_`);
+    if (!available_privacy.includes(val)) return await m.reply(`Action must be one of: *${available_privacy.join('/')}*`);
     await client.updateOnlinePrivacy(val);
-    await m.reply(`_Online Privacy Updated to *${val}*_`);
+    await m.reply(`Online Privacy Updated to *${val}*`);
 });
 
 Sparky({
@@ -338,12 +338,12 @@ Sparky({
     category: "whatsapp",
     desc: "Changes last seen privacy settings (*all*, *contacts*, *contact_blacklist*, *none*)"
 }, async ({ m, args, client }) => {
-    if (!args) return await m.reply(`_*Example:-* lastseen all_\n_to change last seen privacy settings_`);
+    if (!args) return await m.reply(`*Example:-* lastseen all\nto change last seen privacy settings`);
     const available_privacy = ['all', 'contacts', 'contact_blacklist', 'none'];
     const val = args.trim().toLowerCase();
-    if (!available_privacy.includes(val)) return await m.reply(`_Action must be one of: *${available_privacy.join('/')}*_`);
+    if (!available_privacy.includes(val)) return await m.reply(`Action must be one of: *${available_privacy.join('/')}*`);
     await client.updateLastSeenPrivacy(val);
-    await m.reply(`_Last Seen Privacy Updated to *${val}*_`);
+    await m.reply(`Last Seen Privacy Updated to *${val}*`);
 });
 
 Sparky({
@@ -352,12 +352,12 @@ Sparky({
     category: "whatsapp",
     desc: "Changes read receipts privacy settings (*all*, *none*)"
 }, async ({ m, args, client }) => {
-    if (!args) return await m.reply(`_*Example:-* readreceipt all_\n_to change *read receipts* privacy settings_`);
+    if (!args) return await m.reply(`*Example:-* readreceipt all\nto change *read receipts* privacy settings`);
     const available_privacy = ['all', 'none'];
     const val = args.trim().toLowerCase();
-    if (!available_privacy.includes(val)) return await m.reply(`_Action must be one of: *${available_privacy.join('/')}*_`);
+    if (!available_privacy.includes(val)) return await m.reply(`Action must be one of: *${available_privacy.join('/')}*`);
     await client.updateReadReceiptsPrivacy(val);
-    await m.reply(`_Read Receipts Privacy Updated to *${val}*_`);
+    await m.reply(`Read Receipts Privacy Updated to *${val}*`);
 });
 
 Sparky({
@@ -366,10 +366,10 @@ Sparky({
     category: "whatsapp",
     desc: "Changes group add privacy settings (*all*, *contacts*, *contact_blacklist*, *none*)"
 }, async ({ m, args, client }) => {
-    if (!args) return await m.reply(`_*Example:-* groupadd all_\n_to change *group add* privacy settings_`);
+    if (!args) return await m.reply(`*Example:-* groupadd all\nto change *group add* privacy settings`);
     const available_privacy = ['all', 'contacts', 'contact_blacklist', 'none'];
     const val = args.trim().toLowerCase();
-    if (!available_privacy.includes(val)) return await m.reply(`_Action must be one of: *${available_privacy.join('/')}*_`);
+    if (!available_privacy.includes(val)) return await m.reply(`Action must be one of: *${available_privacy.join('/')}*`);
     await client.updateGroupsAddPrivacy(val);
-    await m.reply(`_Group Add Privacy Updated to *${val}*_`);
+    await m.reply(`Group Add Privacy Updated to *${val}*`);
 });

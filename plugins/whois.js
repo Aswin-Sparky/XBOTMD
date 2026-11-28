@@ -11,7 +11,7 @@ Sparky({
 }, async ({ m, client, args }) => {
 	let user = m.quoted ? m.quoted.sender : (args ? args.replace(/[^0-9]/g, '') + '@s.whatsapp.net' : (m.mentions?.[0] || ''));
 	if (!user || user === '@s.whatsapp.net') {
-		return await m.reply("Reply to a user or mention someone!_\n_Example: " + m.prefix + "whois @user");
+		return await m.reply("Reply to a user or mention someone!\nExample: " + m.prefix + "whois @user");
 	}
 	try {
 		await m.react('⏳');

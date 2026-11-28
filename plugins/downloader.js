@@ -54,20 +54,20 @@ Sparky(
     }) => {
         try {
             const rawInput = (args || m.quoted?.text || "").trim();
-            if (!rawInput) return await m.reply("_Need a search term!_\n_Example: .img cute cat, 5_");
+            if (!rawInput) return await m.reply("Need a search term!\nExample: .img cute cat, 5");
 
             const splitInput = rawInput.split(",");
             const searchTerm = splitInput[0].trim();
-            if (!searchTerm) return await m.reply("_Need a search term!_");
+            if (!searchTerm) return await m.reply("Need a search term!");
 
             const parsedCount = parseInt(splitInput[1], 10);
             const count = Number.isFinite(parsedCount) ? Math.max(1, Math.min(10, parsedCount)) : 5;
-            await m.reply(`_Searching for ${count} images..._`);
+            await m.reply(`Searching for ${count} images...`);
 
             const candidateBatch = Math.max(count * 3, 12);
             let results = await gis(searchTerm, candidateBatch);
             if (!results || results.length < 1) {
-                return await m.reply("_No results found!_");
+                return await m.reply("No results found!");
             }
 
             let successCount = 0;
@@ -100,7 +100,7 @@ Sparky(
             }
 
             if (imagesToSend.length === 0) {
-                return await m.reply("_Failed to download any images._");
+                return await m.reply("Failed to download any images.");
             }
 
             for (const imageBuffer of imagesToSend) {
@@ -112,11 +112,11 @@ Sparky(
             }
 
             if (successCount < count) {
-                await m.reply(`_Only able to download ${successCount}/${count} images. Some URLs had access issues._`);
+                await m.reply(`Only able to download ${successCount}/${count} images. Some URLs had access issues.`);
             }
         } catch (e) {
             console.error("GIS image search error:", e);
-            await m.reply("_Failed to search images._");
+            await m.reply("Failed to search images.");
         }
     }
 );
@@ -314,7 +314,7 @@ Sparky(
         const fullText = (args || m.quoted?.text || "").trim();
         if (!fullText) {
             return await m.reply(
-                "_Enter a YouTube video link!_\n\n*Example:*\n`.ytmp4 https://youtu.be/LW5oQl0CxdQ`"
+                "Enter a YouTube video link!\n\n*Example:*\n`.ytmp4 https://youtu.be/LW5oQl0CxdQ`"
             );
         }
 
@@ -325,7 +325,7 @@ Sparky(
         const isYt = /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i.test(videoUrl);
         if (!isYt) {
             return await m.reply(
-                "_Invalid YouTube URL!_\n\n_*Example:*_\n_\`.ytmp4 https://youtu.be/LW5oQl0CxdQ\`_"
+                "Invalid YouTube URL!\n\n*Example:*\n\`.ytmp4 https://youtu.be/LW5oQl0CxdQ\`"
             );
         }
 
@@ -341,7 +341,7 @@ Sparky(
             });
         }
 
-        await m.reply("_Detecting available video qualities... Please wait._");
+        await m.reply("Detecting available video qualities... Please wait.");
 
         let videoInfo;
         try {
@@ -477,7 +477,7 @@ Sparky(
 
         const choice = parseInt(text, 10);
         if (choice < 1 || choice > session.qualities.length) {
-            return await m.reply(`_Invalid selection! Please choose a number between 1 and ${session.qualities.length}._`);
+            return await m.reply(`Invalid selection! Please choose a number between 1 and ${session.qualities.length}.`);
         }
 
         const selectedQuality = session.qualities[choice - 1];
@@ -507,7 +507,7 @@ Sparky(
     async ({ m, client, args }) => {
         const match = (args || m.quoted?.text || "").trim();
         if (!match) {
-            return await m.reply("_Enter a tg sticker url_\nEg: https://t.me/addstickers/Vc_me_dance_pack_by_fStikBot\nKeep in mind that there is a chance of ban if used frequently");
+            return await m.reply("Enter a tg sticker url\nEg: https://t.me/addstickers/Vc_me_dance_pack_by_fStikBot\nKeep in mind that there is a chance of ban if used frequently");
         }
 
         let packid = match;
@@ -527,19 +527,19 @@ Sparky(
             const data = await getJson(`https://api.telegram.org/${tgToken}/getStickerSet?name=${encodeURIComponent(packid)}`);
             if (!data || !data.ok || !data.result) {
                 await m.react("❌");
-                return await m.reply(`_Failed to find sticker pack "${packid}". Please verify the URL or pack name._`);
+                return await m.reply(`Failed to find sticker pack "${packid}". Please verify the URL or pack name.`);
             }
 
             const result = data.result;
             if (result.is_animated) {
                 await m.react("❌");
-                return await m.reply("_Animated stickers are not supported_");
+                return await m.reply("Animated stickers are not supported");
             }
 
             const stickers = result.stickers || [];
             if (stickers.length === 0) {
                 await m.react("❌");
-                return await m.reply("_No stickers found in this pack._");
+                return await m.reply("No stickers found in this pack.");
             }
 
             await m.reply(`*Total stickers :* ${stickers.length}\n*Estimated complete in:* ${Math.ceil(stickers.length * 1.5)} seconds\nKeep in mind that there is a chance of ban if used frequently`.trim());
@@ -572,7 +572,7 @@ Sparky(
         } catch (err) {
             console.error("TS command error:", err);
             await m.react("❌");
-            return await m.reply(`_Error downloading sticker set: ${err.message}_`);
+            return await m.reply(`Error downloading sticker set: ${err.message}`);
         }
     }
 );
