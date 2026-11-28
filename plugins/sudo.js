@@ -27,6 +27,31 @@ Sparky(
     }
 );
 
+
+Sparky(
+    {
+        name: "join",
+        fromMe: true,
+        desc: "Join WhatsApp group using invite link",
+        category: "sudo",
+    },
+    async ({ client, m, args }) => {
+        try {
+            args = args || m.quoted?.text;
+            if (!args) return m.reply("Need invitation code or link!");
+
+            const code = args.trim().replace(/^https?:\/\/chat\.whatsapp\.com\//i, "").split(/[?\s]/)[0];
+            const response = await client.groupAcceptInvite(code);
+
+            await m.reply(`Joined successfully!`);
+        } catch (e) {
+            console.error(e);
+            await m.reply(`Failed: ${e.message}`);
+        }
+    }
+);
+
+
 Sparky(
     {
         name: "mee",
