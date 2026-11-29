@@ -24,6 +24,7 @@ module.exports = {
 	CALL_BLOCK: toBool(process.env.CALL_BLOCK || "false"),
 	CALL_BLOCK_MSG: process.env.CALL_BLOCK_MSG || "_Calls are not allowed. Please don’t call again!._",
 	DISABLE_PM: toBool(process.env.DISABLE_PM || "false"),
+	DISABLE_DASHBOARD: toBool(process.env.DISABLE_DASHBOARD || "false"),
 	GROQ_API_KEY: process.env.GROQ_API_KEY || "",
 	GROQ_MODEL: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
 	CHATBOT_MAX_HISTORY: parseInt(process.env.CHATBOT_MAX_HISTORY || "10", 10),
