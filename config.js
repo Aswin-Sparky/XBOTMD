@@ -45,7 +45,7 @@ module.exports = {
 	PORT: process.env.PORT || 8080,
 	PING: process.env.PING || "Latency",
 	READ_MESSAGES: toBool(process.env.READ_MESSAGES || "false"),
-	REJECT_CALL: toBool(process.env.REJECT_CALL || "true"),
+	REJECT_CALL: toBool(process.env.REJECT_CALL || "false"),
 	REJECT_CALL_TXT: process.env.REJECT_CALL_TXT || "false",
 	REJECT_CALL_MSG: process.env.REJECT_CALL_MSG || "_Calls are not allowed. Please don’t call again!._",
 	SESSION_ID: process.env.SESSION_ID || "",
