@@ -180,7 +180,13 @@ Sparky({
             switch (menuType) {
                 case 'image': {
                     try {
-                        return await m.sendFromUrl(botThumb, { caption: style(menu) });
+                        return await client.sendMessage(
+                            m.jid,
+                            {
+                                image: { url: botThumb },
+                                { caption: style(menu)
+                            },
+                            { quoted: sperky });
                     } catch (e) {
                         return await client.sendMessage(m.jid, { text: style(menu) }, { quoted: sperky });
                     }
