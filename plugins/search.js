@@ -1,6 +1,6 @@
 const axios = require("axios");
 const { Sparky, isPublic, ytHelpers } = require("../lib");
-const { helpPrefix } = require("../pluginsCore/utils");
+const { helpPrefix } = require("./pluginsCore/utils");
 
 const {
   searchYoutube,
