@@ -186,7 +186,7 @@ Sparky({
                                 image: { url: botThumb },
                                 { caption: style(menu)
                             },
-                            { quoted: sperky });
+                            { quoted: m });
                     } catch (e) {
                         return await client.sendMessage(m.jid, { text: style(menu) }, { quoted: sperky });
                     }
