@@ -4,7 +4,7 @@ const downloaderConfig = require("../config.js");
 const { gis, getBuffer, getJson, getString, isUrl, ytmp4Sessions, getYouTubeQualities, downloadAndSendVideo, ytEngine } = require("./pluginsCore");
 const lang = getString("download");
 const { sendYoutubeAudio, sendYoutubeVideo, youtubeUrlFrom, videoIdOf, getVideoInfo, assertWithinLimits, qualityMenuText, qualityOptions, failureText, runInChatQueue, getReplySession, sendTextMessage, editTextMessage, } = ytHelpers;
-const { watchUrl, stripItalics, listedVideo, runSearch, sendVideoDetails } = require("./yt-search");
+const { watchUrl, stripItalics, listedVideo, runSearch, sendVideoDetails } = require("./search.js");
 
 
 Sparky({
