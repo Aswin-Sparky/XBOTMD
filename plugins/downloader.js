@@ -10,7 +10,7 @@ const {
   ytmp4Sessions,
   getYouTubeQualities,
   downloadAndSendVideo,
-  ytEngine
+  ytEngine,
 } = require("./pluginsCore");
 const lang = getString("download");
 const {
@@ -26,16 +26,15 @@ const {
   runInChatQueue,
   getReplySession,
   sendTextMessage,
-  editTextMessage
+  editTextMessage,
 } = ytHelpers;
 const {
   watchUrl,
   stripItalics,
   listedVideo,
   runSearch,
-  sendVideoDetails
+  sendVideoDetails,
 } = require("./search.js");
-
 
 Sparky(
   {
@@ -72,7 +71,6 @@ Sparky(
     );
   },
 );
-
 
 Sparky(
   {
@@ -140,7 +138,6 @@ Sparky(
   },
 );
 
-
 Sparky(
   {
     name: "video",
@@ -168,7 +165,6 @@ Sparky(
     });
   },
 );
-
 
 Sparky(
   {
@@ -225,7 +221,6 @@ Sparky(
   },
 );
 
-
 Sparky(
   {
     name: "play",
@@ -279,7 +274,6 @@ Sparky(
     }
   },
 );
-
 
 Sparky(
   {
@@ -454,7 +448,6 @@ Sparky(
   },
 );
 
-
 Sparky(
   {
     name: "insta",
@@ -487,7 +480,6 @@ Sparky(
     }
   },
 );
-
 
 Sparky(
   {
@@ -590,10 +582,10 @@ Sparky(
   },
 );
 
-
 Sparky(
   {
     name: "pinterest",
+    alias: ["pin", "pindl"],
     fromMe: isPublic,
     category: "downloader",
     desc: "Download images and content from Pinterest",
@@ -638,7 +630,6 @@ Sparky(
   },
 );
 
-
 Sparky(
   {
     name: "fb",
@@ -669,7 +660,6 @@ Sparky(
   },
 );
 
-
 Sparky(
   {
     name: "terabox",
@@ -699,7 +689,6 @@ Sparky(
     }
   },
 );
-
 
 Sparky(
   {
@@ -741,7 +730,6 @@ Sparky(
     }
   },
 );
-
 
 Sparky(
   {
@@ -947,7 +935,6 @@ Sparky(
   },
 );
 
-
 Sparky(
   {
     on: "text",
@@ -999,7 +986,6 @@ Sparky(
     });
   },
 );
-
 
 Sparky(
   {
