@@ -3,6 +3,7 @@ const { getString } = require('./pluginsCore');
 const appClient = require('./pluginsCore/app.js');
 const app = new appClient();
 const config = require("../config");
+const { isDbConnected, savePersistedSetting } = require("../lib/database/dashboard");
 const lang = getString('app');
 
 function formatPrefix(prefix) {
@@ -144,8 +145,16 @@ Sparky({
     const key = args.slice(0, idx).trim().toUpperCase();
     const value = args.slice(idx + 1).trim();
     if (!key) return await m.reply(lang.SETVAR_ALERT.replace("{}", m.prefix));
+    process.env[key] = value;
+    config[key] = ["true", "false"].includes(value.toLowerCase()) && typeof config[key] === "boolean"
+        ? value.toLowerCase() === "true"
+        : value;
+    if (isDbConnected()) {
+        try { await setData("bot", value, "true", key); } catch { }
+        try { await savePersistedSetting(key, value); } catch { }
+    }
     const setVariable = await app.setVar(key, value);
-    return await m.reply(setVariable ? lang.SETVAR_SUCCESS.replace("{}", key).replace("{}", value) : lang.SETVAR_FAILED);
+    return await m.reply((setVariable || isDbConnected()) ? lang.SETVAR_SUCCESS.replace("{}", key).replace("{}", value) : lang.SETVAR_FAILED);
 });
 
 
