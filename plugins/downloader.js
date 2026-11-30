@@ -10,7 +10,7 @@ const {
   ytmp4Sessions,
   getYouTubeQualities,
   downloadAndSendVideo,
-  ytEngine,
+  ytEngine
 } = require("./pluginsCore");
 const lang = getString("download");
 const {
@@ -26,14 +26,14 @@ const {
   runInChatQueue,
   getReplySession,
   sendTextMessage,
-  editTextMessage,
+  editTextMessage
 } = ytHelpers;
 const {
   watchUrl,
   stripItalics,
   listedVideo,
   runSearch,
-  sendVideoDetails,
+  sendVideoDetails
 } = require("./search.js");
 
 Sparky(
