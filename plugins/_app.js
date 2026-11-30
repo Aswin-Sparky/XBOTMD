@@ -307,6 +307,10 @@ Sparky({
         const boolStr = status === "on" ? "true" : "false";
         config[settingsContext.env_var] = status === "on";
         process.env[settingsContext.env_var] = boolStr;
+        if (isDbConnected()) {
+            try { await setData("bot", boolStr, boolStr, settingsContext.env_var); } catch { }
+            try { await savePersistedSetting(settingsContext.env_var, boolStr); } catch { }
+        }
         await app.setVar(settingsContext.env_var, boolStr);
 
         await m.reply(`${settingsContext.title} ${status === "on" ? "enabled." : "disabled."}`);
