@@ -56,6 +56,8 @@ const { attachDashboard, updateDashboardRuntime, applyPersistedConfigOnBoot, flu
 const healthHandler = require('./lib/dashboard/routes/health');
 const { callsFor, disposeCallsFor, cleanupAllCalls } = require('./lib/calls/manager');
 const { wireVoicemail } = require('./lib/calls/voicemail');
+const configService = require('./lib/config/configService');
+const { getBotId } = require('./lib/database/botId');
 
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 
@@ -73,8 +75,10 @@ mongoose.connect(rawDbUrl, {
     minPoolSize: 2,
     serverSelectionTimeoutMS: 15000,
     socketTimeoutMS: 45000,
-}).then(() => {
+}).then(async () => {
     console.log("MongoDB connection established successfully.");
+    await configService.getEffectiveSettings(getBotId(), { forceFresh: true }).catch(() => {});
+    await applyPersistedConfigOnBoot().catch(() => {});
     if (typeof ensureLogRetention === 'function') {
         ensureLogRetention().catch(() => {});
     }
@@ -266,32 +270,11 @@ async function syncBotSettings() {
         if (botSettings?.BGM_GIST_URL?.message) {
             config.BGM_GIST_URL = botSettings.BGM_GIST_URL.message;
         }
-        const callTextKeys = [
-            "CALL_VOICEMAIL_DELAY",
-            "CALL_VOICEMAIL_SECONDS",
-            "CALL_VOICEMAIL_GREETING",
-            "CALL_VOICEMAIL_NOTE",
-            "GEMINI_API_KEY",
-            "GEMINI_LIVE_MODEL",
-        ];
-        for (const k of callTextKeys) {
-            if (botSettings?.[k]?.message !== undefined) {
-                config[k] = String(botSettings[k].message);
-                process.env[k] = config[k];
-            }
-        }
-        if (botSettings?.CALL_VOICEMAIL?.message !== undefined) {
-            config.CALL_VOICEMAIL = String(botSettings.CALL_VOICEMAIL.message).toLowerCase() === "true";
-            process.env.CALL_VOICEMAIL = String(config.CALL_VOICEMAIL);
-        }
-        if (botSettings?.CALL_VOICEMAIL_AI?.message !== undefined) {
-            config.CALL_VOICEMAIL_AI = String(botSettings.CALL_VOICEMAIL_AI.message).toLowerCase() === "true";
-            process.env.CALL_VOICEMAIL_AI = String(config.CALL_VOICEMAIL_AI);
-        }
         await initChatbotStates().catch((cbErr) => {
             console.error("Chatbot states init error:", cbErr.message);
         });
         await applyPersistedConfigOnBoot();
+        await configService.getEffectiveSettings(getBotId(), { forceFresh: true });
     } catch (error) {
         console.error("Database initialization error:", error.message);
     }
@@ -406,6 +389,8 @@ async function connectWhatsApp() {
                         id: client.user.id,
                         lid: client.user.lid
                     });
+                    await applyPersistedConfigOnBoot().catch(() => {});
+                    await configService.getEffectiveSettings(client, { forceFresh: true }).catch(() => {});
                 }
                 try {
                     await Promise.race([migrateLegacyBotData(mongoose), sleep(5000)]);

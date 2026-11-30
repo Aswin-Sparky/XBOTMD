@@ -3,7 +3,8 @@ const { getString } = require('./pluginsCore');
 const appClient = require('./pluginsCore/app.js');
 const app = new appClient();
 const config = require("../config");
-const { isDbConnected, savePersistedSetting } = require("../lib/database/dashboard");
+const { isDbConnected } = require("../lib/database/dashboard");
+const configService = require("../lib/config/configService");
 const lang = getString('app');
 
 function formatPrefix(prefix) {
@@ -139,22 +140,21 @@ Sparky({
     fromMe: true,
     desc: lang.SETVAR_DESC,
     category: "app",
-}, async ({ m, args }) => {
+}, async ({ m, args, client }) => {
     if (!args || !args.includes("=")) return await m.reply(lang.SETVAR_ALERT.replace("{}", m.prefix));
     const idx = args.indexOf("=");
     const key = args.slice(0, idx).trim().toUpperCase();
     const value = args.slice(idx + 1).trim();
     if (!key) return await m.reply(lang.SETVAR_ALERT.replace("{}", m.prefix));
-    process.env[key] = value;
-    config[key] = ["true", "false"].includes(value.toLowerCase()) && typeof config[key] === "boolean"
-        ? value.toLowerCase() === "true"
-        : value;
-    if (isDbConnected()) {
-        try { await setData("bot", value, "true", key); } catch { }
-        try { await savePersistedSetting(key, value); } catch { }
+    let dbSaved = false;
+    try {
+        await configService.setSetting(key, value, { client, source: "setvar", syncLocalEnv: false });
+        dbSaved = isDbConnected();
+    } catch (err) {
+        return await m.reply(`*Invalid value for ${key}:* ${err?.message || err}`);
     }
     const setVariable = await app.setVar(key, value);
-    return await m.reply((setVariable || isDbConnected()) ? lang.SETVAR_SUCCESS.replace("{}", key).replace("{}", value) : lang.SETVAR_FAILED);
+    return await m.reply((setVariable || dbSaved) ? lang.SETVAR_SUCCESS.replace("{}", key).replace("{}", value) : lang.SETVAR_FAILED);
 });
 
 
@@ -166,11 +166,14 @@ Sparky({
 },
     async ({
         m,
-        args
+        args,
+        client
     }) => {
         if (!args) return await m.reply(lang.DELVAR_ALERT.replace("{}", m.prefix));
-        const delVariable = await app.deleteVar(args.trim().toUpperCase());
-        return await m.reply(delVariable ? lang.DELVAR_SUCCESS.replace("{}", args.trim().toUpperCase()) : lang.DELVAR_NOTFOUND.replace("{}", args.trim().toUpperCase()));
+        const key = args.trim().toUpperCase();
+        await configService.deleteSetting(key, { client, source: "delvar", syncLocalEnv: false });
+        const delVariable = await app.deleteVar(key);
+        return await m.reply((delVariable || isDbConnected()) ? lang.DELVAR_SUCCESS.replace("{}", key) : lang.DELVAR_NOTFOUND.replace("{}", key));
     });
 
 
@@ -305,12 +308,7 @@ Sparky({
         if (!status) return;
 
         const boolStr = status === "on" ? "true" : "false";
-        config[settingsContext.env_var] = status === "on";
-        process.env[settingsContext.env_var] = boolStr;
-        if (isDbConnected()) {
-            try { await setData("bot", boolStr, boolStr, settingsContext.env_var); } catch { }
-            try { await savePersistedSetting(settingsContext.env_var, boolStr); } catch { }
-        }
+        await configService.setSetting(settingsContext.env_var, boolStr, { client, source: "settings", syncLocalEnv: false }).catch(() => {});
         await app.setVar(settingsContext.env_var, boolStr);
 
         await m.reply(`${settingsContext.title} ${status === "on" ? "enabled." : "disabled."}`);

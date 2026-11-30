@@ -7,7 +7,7 @@ const audio = require("../lib/calls/audio");
 const video = require("../lib/calls/video");
 const { DEFAULT_GREETING } = require("../lib/calls/voicemail");
 const { saveMedia, deleteMedia, mediaRef } = require("../lib/database/callMedia");
-const { setCallConfigVar } = require("../lib/calls/settings");
+const { setCallConfigVar, getCallConfig } = require("../lib/calls/settings");
 
 const MAX_RECORD_BYTES = 10 * 60 * audio.SAMPLE_RATE * 2;
 const MAX_VIDEO_BYTES = 32 * 1024 * 1024;
@@ -51,7 +51,7 @@ async function saveGreetingAudio(client, m, reply) {
   pcm = pcm.subarray(0, MAX_GREETING_SECONDS * audio.SAMPLE_RATE * 2);
   const ogg = await audio.pcmToCompactOgg(pcm);
   const ref = await saveMedia("voicemail-greeting", ogg, "audio/ogg");
-  await setCallConfigVar("CALL_VOICEMAIL_GREETING", ref);
+  await setCallConfigVar("CALL_VOICEMAIL_GREETING", ref, { client, source: "command" });
   return await client.sendMessage(m.jid, { text: "_Voicemail greeting updated._" }, { quoted: m });
 }
 
@@ -233,8 +233,9 @@ Sparky(
     const [action = "", ...rest] = rawArgs ? rawArgs.split(/\s+/) : [];
     const value = rest.join(" ").trim();
     const say = (text) => client.sendMessage(m.jid, { text: p(text) }, { quoted: m });
+    const current = await getCallConfig(client);
 
-    const rejectActive = isTrue(config.REJECT_CALL) || isTrue(config.CALL_BLOCK);
+    const rejectActive = isTrue(current.REJECT_CALL) || isTrue(current.CALL_BLOCK);
     const usageText =
       `Usage:\n` +
       `• {p}voicemail on/off\n` +
@@ -248,9 +249,9 @@ Sparky(
 
     switch (action.toLowerCase()) {
       case "": {
-        const greetingDisplay = /^(https?:|media:)/i.test(config.CALL_VOICEMAIL_GREETING || "")
+        const greetingDisplay = /^(https?:|media:)/i.test(current.CALL_VOICEMAIL_GREETING || "")
           ? "your audio"
-          : config.CALL_VOICEMAIL_GREETING || DEFAULT_GREETING;
+          : current.CALL_VOICEMAIL_GREETING || DEFAULT_GREETING;
         return await say(
           `*📞 Voicemail*\n\n` +
             `When a call isn't picked up, the bot answers, plays a greeting and a beep, records the caller and sends the recording to your own chat.\n\n` +
@@ -261,26 +262,26 @@ Sparky(
             `• \`{p}voicemail greeting off\` - default greeting\n` +
             `• \`{p}voicemail ai on\` / \`off\` - a Gemini assistant talks to the caller\n` +
             `• \`{p}voicemail note <instructions>\` - how the assistant should answer\n\n` +
-            `*Status:* ${statusText(isTrue(config.CALL_VOICEMAIL))}\n` +
-            `*Delay:* ${String(config.CALL_VOICEMAIL_DELAY ?? "").trim() || "15"}s\n` +
-            `*Max recording:* ${String(config.CALL_VOICEMAIL_SECONDS ?? "").trim() || "60"}s\n` +
+            `*Status:* ${statusText(isTrue(current.CALL_VOICEMAIL))}\n` +
+            `*Delay:* ${String(current.CALL_VOICEMAIL_DELAY ?? "").trim() || "15"}s\n` +
+            `*Max recording:* ${String(current.CALL_VOICEMAIL_SECONDS ?? "").trim() || "60"}s\n` +
             `*Greeting:* ${greetingDisplay}\n` +
-            `*AI screening:* ${statusText(isTrue(config.CALL_VOICEMAIL_AI))}`
+            `*AI screening:* ${statusText(isTrue(current.CALL_VOICEMAIL_AI))}`
         );
       }
 
       case "ai": {
         const state = value.toLowerCase();
         if (state === "off") {
-          await setCallConfigVar("CALL_VOICEMAIL_AI", "false");
+          await setCallConfigVar("CALL_VOICEMAIL_AI", "false", { client, source: "command" });
           return await say("_AI call screening is off. Voicemail uses the normal greeting._");
         }
         if (state !== "on") return await say(usageText);
-        if (!String(config.GEMINI_API_KEY || "").trim()) {
+        if (!String(current.GEMINI_API_KEY || "").trim()) {
           return await say("_Set your Gemini key first: {p}setvar GEMINI_API_KEY=your_api_key_");
         }
-        await setCallConfigVar("CALL_VOICEMAIL_AI", "true");
-        await setCallConfigVar("CALL_VOICEMAIL", "true");
+        await setCallConfigVar("CALL_VOICEMAIL_AI", "true", { client, source: "command" });
+        await setCallConfigVar("CALL_VOICEMAIL", "true", { client, source: "command" });
         if (rejectActive) {
           return await say(
             "*✅ Voicemail enabled*\n\nCall rejection is also on, so only numbers in ALLOWED_CALLS reach voicemail."
@@ -294,20 +295,20 @@ Sparky(
       case "note": {
         const note = rawArgs.replace(/^\S+\s*/, "").trim() || String(m.quoted?.text || "").trim();
         if (!note) {
-          const current = String(config.CALL_VOICEMAIL_NOTE || "").trim();
+          const currentNote = String(current.CALL_VOICEMAIL_NOTE || "").trim();
           return await say(
-            current
-              ? `*Assistant instructions*\n\n${current}\n\n_Remove them with {p}voicemail note off_`
+            currentNote
+              ? `*Assistant instructions*\n\n${currentNote}\n\n_Remove them with {p}voicemail note off_`
               : "_No instructions set. Add them with {p}voicemail note <instructions>_"
           );
         }
         const clear = /^(off|reset|clear)$/i.test(note);
-        await setCallConfigVar("CALL_VOICEMAIL_NOTE", clear ? "" : note);
+        await setCallConfigVar("CALL_VOICEMAIL_NOTE", clear ? "" : note, { client, source: "command" });
         return await say(clear ? "_The assistant's note is removed._" : "_The assistant's note is updated._");
       }
 
       case "on":
-        await setCallConfigVar("CALL_VOICEMAIL", "true");
+        await setCallConfigVar("CALL_VOICEMAIL", "true", { client, source: "command" });
         if (rejectActive) {
           return await say(
             "*✅ Voicemail enabled*\n\nCall rejection is also on, so only numbers in ALLOWED_CALLS reach voicemail."
@@ -316,7 +317,7 @@ Sparky(
         return await say("*✅ Voicemail enabled*\n\nCalls you don't pick up will be answered by the bot.");
 
       case "off":
-        await setCallConfigVar("CALL_VOICEMAIL", "false");
+        await setCallConfigVar("CALL_VOICEMAIL", "false", { client, source: "command" });
         return await say("*❌ Voicemail disabled*");
 
       case "delay":
@@ -332,10 +333,10 @@ Sparky(
           return await say(`_Give a number of seconds between ${min} and ${max}._`);
         }
         if (isDelay) {
-          await setCallConfigVar("CALL_VOICEMAIL_DELAY", String(n));
+          await setCallConfigVar("CALL_VOICEMAIL_DELAY", String(n), { client, source: "command" });
           return await say(`_Voicemail now answers after ${n}s of ringing._`);
         }
-        await setCallConfigVar("CALL_VOICEMAIL_SECONDS", String(n));
+        await setCallConfigVar("CALL_VOICEMAIL_SECONDS", String(n), { client, source: "command" });
         return await say(`_Voicemail recordings now stop after ${n}s._`);
       }
 
@@ -347,11 +348,11 @@ Sparky(
         }
         if (!value) return await say(usageText);
         if (/^(off|reset|default)$/i.test(value)) {
-          if (mediaRef(config.CALL_VOICEMAIL_GREETING)) await deleteMedia("voicemail-greeting");
-          await setCallConfigVar("CALL_VOICEMAIL_GREETING", "");
+          if (mediaRef(current.CALL_VOICEMAIL_GREETING)) await deleteMedia("voicemail-greeting");
+          await setCallConfigVar("CALL_VOICEMAIL_GREETING", "", { client, source: "command" });
           return await say("_Voicemail greeting reset to the default._");
         }
-        await setCallConfigVar("CALL_VOICEMAIL_GREETING", value);
+        await setCallConfigVar("CALL_VOICEMAIL_GREETING", value, { client, source: "command" });
         return await say("_Voicemail greeting updated._");
       }
 
