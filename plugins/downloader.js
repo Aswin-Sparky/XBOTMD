@@ -610,7 +610,7 @@ Sparky(
           )
         ) {
           return await m.reply(
-            `The provided url isn't a valid Pinterest url.\nExample: ${helpPrefix()}pinterest https://pinterest.com/pin/xxxxx`,
+            `The provided url isn't a valid Pinterest url.\nExample: ${m.prefix}pinterest https://pinterest.com/pin/xxxxx`,
           );
         }
 
@@ -1128,68 +1128,63 @@ Sparky(
     alias: ["tg"],
     desc: "Download Sticker From Telegram",
   },
-  async ({ m, client, args }) => {
+  async ({ m, args }) => {
     const match = (args || m.quoted?.text || "").trim();
 
     if (!match) {
       return await m.reply(
-        "Enter a tg sticker url\nEg: https://t.me/addstickers/Vc_me_dance_pack_by_fStikBot\nKeep in mind that there is a chance of ban if used frequently",
+        `Please provide a Telegram sticker pack URL.\nExample: ${m.prefix}ts https://t.me/addstickers/Animals`,
       );
     }
 
-    let packid = match;
-
-    if (match.includes("/addstickers/")) {
-      packid = match.split("/addstickers/")[1].split(/[\s?&#]/)[0];
-    } else if (match.includes("t.me/")) {
-      packid = match.split("t.me/")[1].split(/[\s?&#]/)[0];
-    } else {
-      packid = match.split(/[\s?&#]/)[0];
+    let stickerUrl = match;
+    if (/^(?:t\.me|telegram\.me)\/addstickers\/[\w.-]+/i.test(match)) {
+      stickerUrl = `https://${match}`;
+    } else if (/^[\w.-]+$/.test(match)) {
+      stickerUrl = `https://t.me/addstickers/${match}`;
+    } else if (
+      !/^https?:\/\/(?:t\.me|telegram\.me)\/addstickers\/[\w.-]+/i.test(match)
+    ) {
+      return await m.reply(
+        `Please provide a valid Telegram sticker URL.\nExample: ${m.prefix}ts https://t.me/addstickers/Animals`,
+      );
     }
-
-    const rawToken = (
-      downloaderConfig.TGTOKEN ||
-      process.env.TGTOKEN ||
-      "bot8966371668:AAGyqC9hhgRc1Au-old5SWCoKr9w81eaNs4"
-    ).trim();
-
-    if (!rawToken) {
-      return await m.reply("Telegram bot token is not configured.");
-    }
-
-    const tgToken = rawToken.startsWith("bot") ? rawToken : `bot${rawToken}`;
 
     try {
       await m.react("⏳");
 
-      const data = await getJson(
-        `https://api.telegram.org/${tgToken}/getStickerSet?name=${encodeURIComponent(packid)}`,
+      const response = await getJson(
+        "https://api.kawshik.qzz.io/v1/telegram/sticker?url=" +
+          encodeURIComponent(stickerUrl),
       );
 
-      if (!data || !data.ok || !data.result) {
+      if (
+        !response?.status ||
+        !Array.isArray(response.result) ||
+        response.result.length === 0
+      ) {
         await m.react("❌");
-
         return await m.reply(
-          `Failed to find sticker pack "${packid}". Please verify the URL or pack name.`,
+          response?.result?.message ||
+            response?.message ||
+            "Failed to fetch Telegram sticker pack.",
         );
       }
 
-      const result = data.result;
-
-      if (result.is_animated) {
-        await m.react("❌");
-        return await m.reply("Animated stickers are not supported");
-      }
-
-      const stickers = result.stickers || [];
+      const pack = response.result[0];
+      const stickers = Array.isArray(pack?.stickers) ? pack.stickers : [];
 
       if (stickers.length === 0) {
         await m.react("❌");
         return await m.reply("No stickers found in this pack.");
       }
 
+      const skippedNote = pack.skipped > 0 ? `\nSkipped: ${pack.skipped}` : "";
+      const packTitle = pack.title || pack.name || "Telegram Stickers";
       await m.reply(
-        `*Total stickers :* ${stickers.length}\n*Estimated complete in:* ${Math.ceil(stickers.length * 1.5)} seconds\nKeep in mind that there is a chance of ban if used frequently`.trim(),
+        `*${packTitle}*\n` +
+          `Stickers: ${stickers.length}${skippedNote}\n` +
+          `Packing stickers...`,
       );
 
       const stickerParts = (
@@ -1201,41 +1196,36 @@ Sparky(
       const packname = (stickerParts[0] || "X BOT MD").trim();
       const author = (stickerParts[1] || "ASWIN SPARKY").trim();
 
-      for (let sticker of stickers) {
-        try {
-          let file_path = await getJson(
-            `https://api.telegram.org/${tgToken}/getFile?file_id=${sticker.file_id}`,
-          );
+      const validStickers = stickers.filter((s) => Boolean(s?.url));
+      const chunkSize = 30;
+      const totalChunks = Math.ceil(validStickers.length / chunkSize);
+      let sentPacks = 0;
 
-          if (file_path?.ok && file_path.result?.file_path) {
-            const buff = `https://api.telegram.org/file/${tgToken}/${file_path.result.file_path}`;
+      for (let c = 0; c < totalChunks; c++) {
+        const chunk = validStickers.slice(c * chunkSize, (c + 1) * chunkSize);
+        const chunkTitle =
+          totalChunks > 1
+            ? `${packTitle} (${c + 1}/${totalChunks})`
+            : packTitle || packname;
 
-            await m.sendMsg(
-              m.jid,
-              buff,
-              {
-                packName: packname,
-                authorName: author,
-                packname,
-                author,
-                quoted: m,
-              },
-              "sticker",
-            );
-
-            await new Promise((resolve) => setTimeout(resolve, 2500));
-          }
-        } catch (stErr) {
-          console.error("Error sending sticker:", stErr.message);
-        }
+        await m.sendStickerPack({
+          name: chunkTitle,
+          publisher: author,
+          description: pack.link || "",
+          stickers: chunk,
+          quoted: m,
+        });
+        sentPacks++;
       }
 
       await m.react("✅");
-      return await m.reply("Done");
+      return await m.reply(
+        `Sent ${sentPacks} sticker pack${sentPacks > 1 ? "s" : ""} (${validStickers.length} stickers).`,
+      );
     } catch (err) {
       console.error("TS command error:", err);
       await m.react("❌");
-      return await m.reply(`Error downloading sticker set: ${err.message}`);
+      return await m.reply("Failed to download Telegram sticker pack.");
     }
   },
 );
