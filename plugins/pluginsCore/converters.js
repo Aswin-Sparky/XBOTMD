@@ -21,8 +21,8 @@ async function addStickerMetaData(stickerBuffer, options = {}) {
       "ios-app-store-link": "https://github.com/Aswin-Sparky/XBOTMD",
     };
     const exifAttr = Buffer.from([
-      0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16,
-      0x00, 0x00, 0x00,
+      0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57,
+      0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00,
     ]);
     const jsonBuffer = Buffer.from(JSON.stringify(json), "utf8");
     const exif = Buffer.concat([exifAttr, jsonBuffer]);
@@ -45,7 +45,16 @@ async function imageToWebP(buffer, exif = {}) {
   const outputFilePath = await createFile("webp");
 
   try {
-    await execBin("cwebp", ["-q", "80", "-resize", "512", "512", inputFilePath, "-o", outputFilePath]);
+    await execBin("cwebp", [
+      "-q",
+      "80",
+      "-resize",
+      "512",
+      "512",
+      inputFilePath,
+      "-o",
+      outputFilePath,
+    ]);
     const result = await fs.promises.readFile(outputFilePath);
     return await addStickerMetaData(result, exif);
   } catch (cwebpErr) {
@@ -55,7 +64,9 @@ async function imageToWebP(buffer, exif = {}) {
         "-i",
         inputFilePath,
         "-vf",
-        "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:-1:-1:color=white@0.0",
+        "format=rgba,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:-1:-1:color=0x00000000",
+        "-pix_fmt",
+        "yuva420p",
         "-vcodec",
         "libwebp",
         outputFilePath,
@@ -64,7 +75,9 @@ async function imageToWebP(buffer, exif = {}) {
       return await addStickerMetaData(result, exif);
     } catch (ffmpegErr) {
       console.error("imageToWebP fallback failed:", ffmpegErr.message);
-      throw new Error("Failed to convert image to webp sticker: " + cwebpErr.message);
+      throw new Error(
+        "Failed to convert image to webp sticker: " + cwebpErr.message,
+      );
     }
   } finally {
     await removeFiles([inputFilePath, outputFilePath]);
@@ -72,48 +85,49 @@ async function imageToWebP(buffer, exif = {}) {
 }
 
 async function videoToWebP(buffer, exif = {}) {
-  const inputFilePath = await createTmpFile(buffer, "mp4");
-  const gifFilePath = await createFile("gif");
+  const isWebm =
+    Buffer.isBuffer(buffer) &&
+    buffer.length > 4 &&
+    buffer[0] === 0x1a &&
+    buffer[1] === 0x45 &&
+    buffer[2] === 0xdf &&
+    buffer[3] === 0xa3;
+  const inputFilePath = await createTmpFile(buffer, isWebm ? "webm" : "mp4");
   const outputFilePath = await createFile("webp");
 
   try {
+    const inputArgs = isWebm
+      ? ["-c:v", "libvpx-vp9", "-i", inputFilePath]
+      : ["-i", inputFilePath];
     await execBin("ffmpeg", [
       "-y",
-      "-i",
-      inputFilePath,
+      ...inputArgs,
       "-t",
       "5",
       "-vf",
-      "fps=12,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:-1:-1:color=white@0.0",
-      gifFilePath,
+      "fps=15,format=rgba,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:-1:-1:color=0x00000000",
+      "-pix_fmt",
+      "yuva420p",
+      "-vcodec",
+      "libwebp",
+      "-lossless",
+      "0",
+      "-q:v",
+      "65",
+      "-loop",
+      "0",
+      "-an",
+      outputFilePath,
     ]);
-    await execBin("gif2webp", ["-q", "70", gifFilePath, "-o", outputFilePath]);
     const result = await fs.promises.readFile(outputFilePath);
     return await addStickerMetaData(result, exif);
-  } catch (gif2webpErr) {
-    try {
-      await execBin("ffmpeg", [
-        "-y",
-        "-i",
-        inputFilePath,
-        "-t",
-        "5",
-        "-vf",
-        "fps=12,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:-1:-1:color=white@0.0",
-        "-vcodec",
-        "libwebp",
-        "-loop",
-        "0",
-        outputFilePath,
-      ]);
-      const result = await fs.promises.readFile(outputFilePath);
-      return await addStickerMetaData(result, exif);
-    } catch (e) {
-      console.error("videoToWebP fallback failed:", e.message);
-      throw new Error("Failed to convert video to animated sticker: " + gif2webpErr.message);
-    }
+  } catch (err) {
+    console.error("videoToWebP failed:", err.message);
+    throw new Error(
+      "Failed to convert video to animated sticker: " + err.message,
+    );
   } finally {
-    await removeFiles([inputFilePath, gifFilePath, outputFilePath]);
+    await removeFiles([inputFilePath, outputFilePath]);
   }
 }
 
@@ -149,17 +163,26 @@ async function webpToMp4(buffer) {
       $("form input[name]").each((_, input) => {
         form2.append($(input).attr("name"), $(input).val());
       });
-      const actionUrl = $("form").attr("action") || "https://ezgif.com/webp-to-mp4";
+      const actionUrl =
+        $("form").attr("action") || "https://ezgif.com/webp-to-mp4";
       const res2 = await axios.post(
-        actionUrl.startsWith("http") ? actionUrl : `https://ezgif.com${actionUrl}`,
+        actionUrl.startsWith("http")
+          ? actionUrl
+          : `https://ezgif.com${actionUrl}`,
         form2,
-        { headers: form2.getHeaders() }
+        { headers: form2.getHeaders() },
       );
       const $2 = cheerio.load(res2.data);
-      const videoSrc = $2("div#output > p.outfile > video > source").attr("src");
+      const videoSrc = $2("div#output > p.outfile > video > source").attr(
+        "src",
+      );
       if (videoSrc) {
-        const fullVideoUrl = videoSrc.startsWith("http") ? videoSrc : `https:${videoSrc}`;
-        const vidRes = await axios.get(fullVideoUrl, { responseType: "arraybuffer" });
+        const fullVideoUrl = videoSrc.startsWith("http")
+          ? videoSrc
+          : `https:${videoSrc}`;
+        const vidRes = await axios.get(fullVideoUrl, {
+          responseType: "arraybuffer",
+        });
         return Buffer.from(vidRes.data);
       }
     } catch (ezErr) {
@@ -183,7 +206,13 @@ async function rotateMedia(mediaBuffer, option, ext = "mp4") {
   const filterArgs = rmap[option] || ["-vf", "transpose=1"];
 
   try {
-    await execBin("ffmpeg", ["-y", "-i", inputFilePath, ...filterArgs, outputFilePath]);
+    await execBin("ffmpeg", [
+      "-y",
+      "-i",
+      inputFilePath,
+      ...filterArgs,
+      outputFilePath,
+    ]);
     return await fs.promises.readFile(outputFilePath);
   } finally {
     await removeFiles([inputFilePath, outputFilePath]);
