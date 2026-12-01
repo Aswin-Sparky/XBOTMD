@@ -5,10 +5,47 @@ const crypto = require("crypto");
 const { execFile } = require("child_process");
 const ffmpeg = require("fluent-ffmpeg");
 
-if (fs.existsSync("C:/ffmpeg/bin/ffmpeg.exe")) {
-  ffmpeg.setFfmpegPath("C:/ffmpeg/bin/ffmpeg.exe");
-} else if (fs.existsSync("./ffmpeg")) {
-  ffmpeg.setFfmpegPath("./ffmpeg");
+function resolveFfmpegPath() {
+  const candidates = [
+    process.env.FFMPEG_PATH,
+    "C:/ffmpeg/bin/ffmpeg.exe",
+    "./ffmpeg",
+    process.env.LOCALAPPDATA
+      ? path.join(process.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links", "ffmpeg.exe")
+      : null,
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+
+  if (process.platform === "win32" && process.env.LOCALAPPDATA) {
+    const wingetPkgDir = path.join(
+      process.env.LOCALAPPDATA,
+      "Microsoft",
+      "WinGet",
+      "Packages",
+    );
+    try {
+      const dirs = fs.readdirSync(wingetPkgDir);
+      for (const dir of dirs) {
+        if (!dir.toLowerCase().includes("ffmpeg")) continue;
+        const pkgPath = path.join(wingetPkgDir, dir);
+        const subDirs = fs.readdirSync(pkgPath);
+        for (const sub of subDirs) {
+          const binPath = path.join(pkgPath, sub, "bin", "ffmpeg.exe");
+          if (fs.existsSync(binPath)) return binPath;
+        }
+      }
+    } catch (_) {}
+  }
+
+  return null;
+}
+
+const RESOLVED_FFMPEG_PATH = resolveFfmpegPath();
+if (RESOLVED_FFMPEG_PATH) {
+  ffmpeg.setFfmpegPath(RESOLVED_FFMPEG_PATH);
 }
 
 // Process-wide ffmpeg concurrency and timeout guard (caps parallel mux/encode jobs)
@@ -122,8 +159,10 @@ function runFfmpeg(command, output) {
 }
 
 function execBin(bin, args = []) {
+  const targetBin =
+    bin === "ffmpeg" && RESOLVED_FFMPEG_PATH ? RESOLVED_FFMPEG_PATH : bin;
   return new Promise((resolve, reject) => {
-    execFile(bin, args, (err, stdout, stderr) => {
+    execFile(targetBin, args, { windowsHide: true }, (err, stdout, stderr) => {
       if (err) return reject(err);
       resolve({ stdout, stderr });
     });
