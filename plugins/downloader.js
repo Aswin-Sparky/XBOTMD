@@ -10,8 +10,9 @@ const {
   ytmp4Sessions,
   getYouTubeQualities,
   downloadAndSendVideo,
-  ytEngine
+  ytEngine,
 } = require("./pluginsCore");
+const { savePinSession, getPinSession } = require("./pluginsCore/sessions");
 const lang = getString("download");
 const {
   sendYoutubeAudio,
@@ -26,14 +27,14 @@ const {
   runInChatQueue,
   getReplySession,
   sendTextMessage,
-  editTextMessage
+  editTextMessage,
 } = ytHelpers;
 const {
   watchUrl,
   stripItalics,
   listedVideo,
   runSearch,
-  sendVideoDetails
+  sendVideoDetails,
 } = require("./search.js");
 
 Sparky(
@@ -588,33 +589,49 @@ Sparky(
     alias: ["pin", "pindl"],
     fromMe: isPublic,
     category: "downloader",
-    desc: "Download images and content from Pinterest",
+    desc: "Search or download images and content from Pinterest",
   },
-  async ({ m, args }) => {
+  async ({ m, client, args }) => {
     try {
-      let match = args || m.quoted?.text;
-      if (!match) return await m.reply(lang.NEED_URL);
+      const match = (args || m.quoted?.text || "").trim();
+      if (!match) {
+        return await m.reply(
+          "Please provide a search query or Pinterest URL!\nExamples:\n" +
+            `${m.prefix}pinterest aesthetic sky\n` +
+            `${m.prefix}pinterest aesthetic sky, 10\n` +
+            `${m.prefix}pinterest https://pin.it/4QZxRTIGW`,
+        );
+      }
 
-      await m.react("⬇️");
-
-      if (!isUrl(match)) {
-        return await m.reply("Please provide a valid pinterest url!");
-      } else {
+      if (await isUrl(match)) {
         if (
           !/^https?:\/\/(?:(?:www\.)?pinterest\.(?:com|co\.uk|ca|fr|de|es|it|jp|co\.kr|com\.au|at|ch|cl|com\.mx|co|nz|ph|se|ru|ie|pt|com\.br|hu|be|in)\/pin\/[\w.-]+|pin\.it\/[\w.-]+)/i.test(
-            String(match).trim(),
+            match,
           )
-        )
-          return await m.reply("The provided url isn't a pinterest url.");
+        ) {
+          return await m.reply(
+            `The provided url isn't a valid Pinterest url.\nExample: ${helpPrefix()}pinterest https://pinterest.com/pin/xxxxx`,
+          );
+        }
+
+        await m.react("⬇️");
 
         const response = await getJson(
-          "https://api.kawshik.qzz.io/v1/pinterest/download?url=" + match,
+          "https://api.kawshik.qzz.io/v1/pinterest/download?url=" +
+            encodeURIComponent(match),
         );
-        if (!response.status)
+        if (
+          !response?.status ||
+          !Array.isArray(response.result) ||
+          !response.result.length
+        ) {
+          await m.react("❌");
           return await m.reply(
-            response.result.message || "Failed to download from pinterest.",
+            response?.result?.message || "Failed to download from pinterest.",
           );
+        }
 
+        await m.react("📤");
         await m.sendFromUrl(response.result[0].url, {
           caption: response.result[0].title
             ? response.result[0].title
@@ -623,6 +640,122 @@ Sparky(
         });
         return await m.react("✅");
       }
+
+      await m.react("🔍");
+
+      const [rawQuery, rawLimit] = match.split(",");
+      const query = (rawQuery || "").trim();
+      if (!query) {
+        await m.react("❌");
+        return await m.reply(
+          "Please provide a search query or Pinterest URL!\nExamples:\n" +
+            `${m.prefix}pinterest aesthetic sky\n` +
+            `${m.prefix}pinterest aesthetic sky, 10\n` +
+            `${m.prefix}pinterest https://pin.it/4QZxRTIGW`,
+        );
+      }
+
+      const parsedLimit = rawLimit ? parseInt(rawLimit.trim(), 10) : NaN;
+      const limitParam =
+        Number.isFinite(parsedLimit) && parsedLimit > 0
+          ? `&limit=${parsedLimit}`
+          : "";
+
+      const response = await getJson(
+        "https://api.kawshik.qzz.io/v1/pinterest/search?q=" +
+          encodeURIComponent(query) +
+          limitParam,
+      );
+      if (
+        !response?.status ||
+        !Array.isArray(response.result) ||
+        !response.result.length
+      ) {
+        await m.react("❌");
+        return await m.reply(
+          response?.result?.message || "No Pinterest results found.",
+        );
+      }
+
+      let text = "_Pinterest Search_\n\n";
+      response.result.forEach((item, i) => {
+        const mediaUrl = item.video || item.url || item.image || "";
+        const isVideo =
+          item.type === "video" ||
+          Boolean(item.video) ||
+          /\.(mp4|mov|webm)(\?|$)/i.test(mediaUrl);
+        const typeLabel = isVideo ? "Video" : "Image";
+        const label = item.title?.trim() || `${typeLabel} ${i + 1}`;
+        text += `_${i + 1}. ${label}_\n`;
+      });
+      text += "\n_Reply with number to download it._";
+
+      const sent = await client.sendMessage(
+        m.jid,
+        { text: text.trim() },
+        { quoted: m },
+      );
+
+      if (sent?.key?.id) {
+        savePinSession(sent.key.id, m.sender, response.result);
+      }
+
+      return await m.react("📝");
+    } catch (error) {
+      await m.react("❌");
+      console.error(error);
+    }
+  },
+);
+
+Sparky(
+  {
+    on: "text",
+    fromMe: false,
+  },
+  async ({ m }) => {
+    try {
+      if (!m.quoted || !m.body || typeof m.body !== "string") return;
+
+      const text = m.body.trim();
+      if (!/^\d+$/.test(text)) return;
+
+      const quotedId = m.quoted.key?.id || m.quoted.stanzaId;
+      if (!quotedId) return;
+
+      const session = getPinSession(quotedId);
+      if (!session || !Array.isArray(session.data)) return;
+
+      const senderNum = (m.sender || "")
+        .split("@")[0]
+        .split(":")[0]
+        .replace(/[^0-9]/g, "");
+      const sessionNum = (session.user || "")
+        .split("@")[0]
+        .split(":")[0]
+        .replace(/[^0-9]/g, "");
+      if (senderNum !== sessionNum && !m.sudo) return;
+
+      const index = parseInt(text, 10);
+      if (index < 1 || index > session.data.length) return;
+
+      const selected = session.data[index - 1];
+      const mediaUrl = selected?.video || selected?.image || selected?.url;
+      if (!mediaUrl) return;
+
+      const isVideo =
+        selected?.type === "video" ||
+        Boolean(selected?.video) ||
+        /\.(mp4|mov|webm)(\?|$)/i.test(mediaUrl);
+
+      await m.react("📤");
+      await m.sendFromUrl(mediaUrl, {
+        caption:
+          selected.title?.trim() ||
+          (isVideo ? "Pinterest Video" : "Pinterest Image"),
+        quoted: m,
+      });
+      return await m.react("✅");
     } catch (error) {
       await m.react("❌");
       console.error(error);
