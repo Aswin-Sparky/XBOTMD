@@ -59,7 +59,7 @@ Sparky({
 					delete require.cache[require.resolve(`./${name}`)];
 				}
 				require(`./${name}`);
-				await installExternalPlugins(rawUrl, name);
+				await installExternalPlugins(rawUrl, name, code);
 				installed.push(name);
 			} catch (err) {
 				try { fs.unlinkSync(filePath); } catch {}

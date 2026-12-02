@@ -57,6 +57,7 @@ const healthHandler = require('./lib/dashboard/routes/health');
 const { callsFor, disposeCallsFor, cleanupAllCalls } = require('./lib/calls/manager');
 const { wireVoicemail } = require('./lib/calls/voicemail');
 const { ensureSessionFiles, markSessionInvalid, readEnvSessionId, hasValidCreds } = require('./lib/sessionManager');
+const { restoreExternalPlugins } = require('./plugins/pluginsCore/pluginInstaller');
 
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 
@@ -233,18 +234,14 @@ function loadAllPlugins() {
 
 async function initializePlugins() {
     try {
-        let plugins = await externalPlugins.findAll();
-        for (const plugin of plugins) {
-            const pluginName = plugin.dataValues.name;
-            const pluginPath = `./plugins/${pluginName}.js`;
-            if (!fs.existsSync(pluginPath)) {
-                const response = await axios.get(plugin.dataValues.url, { timeout: 15000 });
-                if (response.status === 200) {
-                    console.log(`Installing external plugin: ${pluginName}...`);
-                    fs.writeFileSync(pluginPath, response.data);
-                    require(pluginPath);
-                }
-            }
+        const pluginsDir = path.resolve(__dirname, 'plugins');
+        const summary = await restoreExternalPlugins({
+            pluginsDir,
+            externalPluginsModel: externalPlugins,
+        });
+        if ((summary.restored.length + summary.repaired.length) > 0) {
+            const pluginFiles = fs.readdirSync(pluginsDir).filter(file => path.extname(file) === '.js');
+            updateDashboardRuntime({ pluginsCount: pluginFiles.length });
         }
     } catch (e) {
         console.error("External plugins loading error:", e.message);
@@ -445,7 +442,7 @@ async function connectWhatsApp() {
                 }
                 loadAllPlugins();
                 try {
-                    await Promise.race([initializePlugins(), sleep(8000)]);
+                    await Promise.race([initializePlugins(), sleep(20000)]);
                 } catch (plugErr) {
                     console.error('External plugins init error:', plugErr.message);
                 }
