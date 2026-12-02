@@ -56,6 +56,7 @@ const { attachDashboard, updateDashboardRuntime, applyPersistedConfigOnBoot, flu
 const healthHandler = require('./lib/dashboard/routes/health');
 const { callsFor, disposeCallsFor, cleanupAllCalls } = require('./lib/calls/manager');
 const { wireVoicemail } = require('./lib/calls/voicemail');
+const { ensureSessionFiles, markSessionInvalid, readEnvSessionId, hasValidCreds } = require('./lib/sessionManager');
 
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 
@@ -128,6 +129,10 @@ process.on('uncaughtException', (err) => {
 async function gracefulShutdown(signal) {
     console.log(`[Shutdown] Received ${signal}. Gracefully stopping...`);
     try {
+        if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+        }
         await cleanupAllCalls();
         if (typeof flushActivityBuffer === 'function') {
             await flushActivityBuffer();
@@ -249,7 +254,9 @@ async function initializePlugins() {
 // ==========================================
 // 5. WhatsApp Connection Lifecycle
 // ==========================================
+let settingsSynced = false;
 async function syncBotSettings() {
+    if (settingsSynced) return;
     try {
         console.log("Syncing bot configuration from database...");
         const botSettings = await getData("bot");
@@ -292,37 +299,52 @@ async function syncBotSettings() {
             console.error("Chatbot states init error:", cbErr.message);
         });
         await applyPersistedConfigOnBoot();
+        settingsSynced = true;
     } catch (error) {
         console.error("Database initialization error:", error.message);
     }
 }
 
-async function connectWhatsApp() {
-    if (!fs.existsSync('./lib/session')) {
-        fs.mkdirSync('./lib/session', { recursive: true });
+let isConnecting = false;
+let reconnectTimer = null;
+let consecutiveFailures = 0;
+let consecutiveQrDrops = 0;
+let cachedWaVersion;
+let waVersionFetched = false;
+let initialStartupTasksDone = false;
+
+function scheduleReconnect(delayMs = 3000) {
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
     }
+    reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connectWhatsApp();
+    }, delayMs);
+    reconnectTimer.unref?.();
+}
+
+async function connectWhatsApp() {
+    if (isConnecting) return;
+    isConnecting = true;
 
     try {
-        if (config.SESSION_ID) {
-            try {
-                const parts = config.SESSION_ID.split(':');
-                const gistId = parts[1] || parts[0];
-                const sessionfile = await axios.get(`https://gist.github.com/ESWIN-SPERKY/${gistId}/raw`, { timeout: 15000 });
-                let data = sessionfile.data;
-                if (typeof data === 'string') {
-                    try { data = JSON.parse(data); } catch { }
-                }
-                if (data && typeof data === 'object') {
-                    Object.keys(data).forEach((key) => {
-                        fs.writeFileSync(`./lib/session/${key}`, typeof data[key] === 'string' ? data[key] : JSON.stringify(data[key]), "utf8");
-                    });
-                    console.log(`Session files restored (${Object.keys(data).length} files)`);
-                } else {
-                    console.error("Session restoration returned invalid format. Check your SESSION_ID.");
-                }
-            } catch (e) {
-                console.error('Session restoration error:', e.message);
-            }
+        // Sync database settings before checking SESSION_ID (bounded timeout so slow DB never stalls connection)
+        await Promise.race([syncBotSettings(), sleep(6000)]);
+
+        const diskEnvSessionId = readEnvSessionId();
+        if (diskEnvSessionId && !hasValidCreds('./lib/session')) {
+            config.SESSION_ID = diskEnvSessionId;
+        }
+
+        const sessionState = await ensureSessionFiles({ sessionId: config.SESSION_ID });
+        if (sessionState.blockedInvalid) {
+            console.error('[WhatsApp] SESSION_ID points to an unlinked/expired session. Scan a new session and update SESSION_ID.');
+            updateDashboardRuntime({ whatsappConnected: false });
+            isConnecting = false;
+            scheduleReconnect(30000);
+            return;
         }
 
         if (!fs.existsSync('./lib/session/creds.json')) {
@@ -337,19 +359,21 @@ async function connectWhatsApp() {
             });
         }
 
-        let version;
-        try {
-            const verInfo = await Promise.race([
-                fetchLatestBaileysVersion(),
-                sleep(5000).then(() => null)
-            ]);
-            version = verInfo?.version;
-        } catch (vErr) {
-            console.warn('Could not fetch latest Baileys version, using default:', vErr.message);
+        if (!waVersionFetched) {
+            try {
+                const verInfo = await Promise.race([
+                    fetchLatestBaileysVersion(),
+                    sleep(5000).then(() => null)
+                ]);
+                cachedWaVersion = verInfo?.version;
+            } catch (vErr) {
+                console.warn('Could not fetch latest Baileys version, using default:', vErr.message);
+            } finally {
+                waVersionFetched = true;
+            }
         }
+        const version = cachedWaVersion;
 
-        // Sync database settings before opening socket (bounded timeout so slow DB never stalls connection)
-        await Promise.race([syncBotSettings(), sleep(6000)]);
         loadAllPlugins();
 
         const isLinked = Boolean(state.creds?.me?.id);
@@ -373,6 +397,7 @@ async function connectWhatsApp() {
             },
             cachedGroupMetadata: async (jid) => groupCache.get(jid)
         });
+        isConnecting = false;
 
         // Bridge Android companion <status> stanzas immediately after socket creation
         if (client?.ws?.on && client?.ws?.emit) {
@@ -389,14 +414,20 @@ async function connectWhatsApp() {
         callsFor(client).attach(client);
         wireVoicemail(client);
 
+        let qrEmitted = false;
+        let closeHandled = false;
+
         // Attach connection.update IMMEDIATELY with zero await before it
         client.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
             if (qr) {
+                qrEmitted = true;
                 console.warn('[WhatsApp] QR code generated — session is unlinked or expired. Check/update your SESSION_ID.');
             }
             if (connection === 'connecting') {
                 console.log('Connecting to WhatsApp...');
             } else if (connection === 'open') {
+                consecutiveFailures = 0;
+                consecutiveQrDrops = 0;
                 updateDashboardRuntime({
                     whatsappConnected: true,
                     whatsappUser: client?.user?.id ? client.user.id.split(':')[0] : null
@@ -422,44 +453,65 @@ async function connectWhatsApp() {
                 initScheduler(client);
                 startUpdateChecker(client);
 
-                // Auto join official group
-                try {
-                    const groupInviteCode = "I6lxNWSNneILUeqRqCa36S";
-                    await client.groupAcceptInvite(groupInviteCode);
-                } catch (groupErr) {
-                    // Ignore already joined or conflict
-                }
+                if (!initialStartupTasksDone) {
+                    initialStartupTasksDone = true;
 
-                // Auto follow official channel
-                try {
-                    const channelId = "120363162531955185@newsletter";
-                    if (typeof client.newsletterFollow === 'function') {
-                        await client.newsletterFollow(channelId);
-                    }
-                } catch (channelErr) { }
-
-                if (config.START_MSG) {
-                    const startupMessage = `*X BOT MD STARTED!*\n\n_Mode: ${config.WORK_TYPE}_\n_Prefix: ${config.HANDLERS}_\n_Version: ${config.VERSION}_\n_Language: ${config.LANGUAGE}_\n\n*Extra Configurations*\n\n\`\`\`Always online: ${config.ALWAYS_ONLINE ? '✅' : '❌'}\nAuto status view: ${config.AUTO_STATUS_VIEW ? '✅' : '❌'}\nAuto reject calls: ${config.REJECT_CALL ? '✅' : '❌'}\nAuto read messages: ${config.READ_MESSAGES ? '✅' : '❌'}\nAuto call blocker: ${config.CALL_BLOCK ? '✅' : '❌'}\nAuto status reply: ${config.STATUS_REPLY ? '✅' : '❌'}\nAuto status reaction: ${config.STATUS_REACTION ? '✅' : '❌'}\`\`\``;
-                    const sudoId = (config.SUDO !== '' ? config.SUDO.split(',')[0] : client.user.id.split(':')[0]) + "@s.whatsapp.net";
+                    // Auto join official group
                     try {
-                        await client.sendMessage(sudoId, { text: startupMessage });
-                    } catch (smErr) { }
+                        const groupInviteCode = "I6lxNWSNneILUeqRqCa36S";
+                        await client.groupAcceptInvite(groupInviteCode);
+                    } catch (groupErr) {
+                        // Ignore already joined or conflict
+                    }
+
+                    // Auto follow official channel
+                    try {
+                        const channelId = "120363162531955185@newsletter";
+                        if (typeof client.newsletterFollow === 'function') {
+                            await client.newsletterFollow(channelId);
+                        }
+                    } catch (channelErr) { }
+
+                    if (config.START_MSG) {
+                        const startupMessage = `*X BOT MD STARTED!*\n\n_Mode: ${config.WORK_TYPE}_\n_Prefix: ${config.HANDLERS}_\n_Version: ${config.VERSION}_\n_Language: ${config.LANGUAGE}_\n\n*Extra Configurations*\n\n\`\`\`Always online: ${config.ALWAYS_ONLINE ? '✅' : '❌'}\nAuto status view: ${config.AUTO_STATUS_VIEW ? '✅' : '❌'}\nAuto reject calls: ${config.REJECT_CALL ? '✅' : '❌'}\nAuto read messages: ${config.READ_MESSAGES ? '✅' : '❌'}\nAuto call blocker: ${config.CALL_BLOCK ? '✅' : '❌'}\nAuto status reply: ${config.STATUS_REPLY ? '✅' : '❌'}\nAuto status reaction: ${config.STATUS_REACTION ? '✅' : '❌'}\`\`\``;
+                        const sudoId = (config.SUDO !== '' ? config.SUDO.split(',')[0] : client.user.id.split(':')[0]) + "@s.whatsapp.net";
+                        try {
+                            await client.sendMessage(sudoId, { text: startupMessage });
+                        } catch (smErr) { }
+                    }
                 }
             } else if (connection === 'close') {
+                if (closeHandled) return;
+                closeHandled = true;
                 disposeCallsFor(client);
+                try { client.ev?.removeAllListeners?.(); } catch { }
+                try { client.ws?.close?.(); } catch { }
                 updateDashboardRuntime({ whatsappConnected: false });
+
                 const reason = new Boom(lastDisconnect?.error)?.output?.statusCode;
+                const errMsg = lastDisconnect?.error?.message || "";
                 if (reason === DisconnectReason.connectionReplaced) {
                     console.error('Connection replaced: another instance is already running with this SESSION_ID. Stop the other instance or link a new SESSION_ID.');
                     process.exit(1);
-                } else if (reason === DisconnectReason.loggedOut) {
-                    console.error('Session logged out from WhatsApp. Link a new SESSION_ID to reconnect.');
-                    try { fs.rmSync('./lib/session', { recursive: true, force: true }); } catch { }
-                    process.exit(1);
+                } else if (reason === DisconnectReason.loggedOut || reason === DisconnectReason.forbidden) {
+                    console.error(`Session logged out from WhatsApp (status ${reason}). Link a new SESSION_ID to reconnect.`);
+                    markSessionInvalid('./lib/session');
+                    scheduleReconnect(30000);
+                } else if (reason === DisconnectReason.restartRequired) {
+                    console.log('WhatsApp requested stream restart (515). Reconnecting in 1.5s...');
+                    scheduleReconnect(1500);
                 } else {
-                    console.log('Connection closed. Reconnecting in 3s...');
-                    await sleep(3000);
-                    connectWhatsApp();
+                    consecutiveFailures += 1;
+                    if (qrEmitted) {
+                        consecutiveQrDrops += 1;
+                    } else {
+                        consecutiveQrDrops = 0;
+                    }
+                    const delayMs = consecutiveQrDrops >= 3
+                        ? 60000
+                        : Math.min(30000, 3000 * Math.pow(2, Math.min(consecutiveFailures - 1, 3)));
+                    console.log(`Connection closed (status: ${reason ?? 'unknown'}${errMsg ? `, ${errMsg}` : ''}). Reconnecting in ${Math.round(delayMs / 1000)}s...`);
+                    scheduleReconnect(delayMs);
                 }
             }
         });
@@ -582,9 +634,9 @@ async function connectWhatsApp() {
         });
 
     } catch (e) {
+        isConnecting = false;
         console.error('Fatal WhatsApp connection error:', e.message);
-        await sleep(3000);
-        connectWhatsApp();
+        scheduleReconnect(5000);
     }
 }
 
