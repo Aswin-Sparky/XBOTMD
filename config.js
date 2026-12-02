@@ -58,7 +58,7 @@ module.exports = {
 	REJECT_CALL_TXT: process.env.REJECT_CALL_TXT || "false",
 	REJECT_CALL_MSG: process.env.REJECT_CALL_MSG || "_Calls are not allowed. Please don’t call again!._",
 	SESSION_ID: process.env.SESSION_ID || "",
-	START_MSG: toBool(process.env.START_MSG || "true"),
+	START_MSG: toBool(process.env.START_MSG || "false"),
 	STICKER_DATA: process.env.STICKER_DATA || `X BOT MD;ASWIN SPARKY`,
 	SUDO: process.env.SUDO || "917012984396",
 	WORK_TYPE: process.env.WORK_TYPE || "public",
