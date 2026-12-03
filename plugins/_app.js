@@ -3,7 +3,7 @@ const { getString } = require('./pluginsCore');
 const appClient = require('./pluginsCore/app.js');
 const app = new appClient();
 const config = require("../config");
-const { isDbConnected, savePersistedSetting } = require("../lib/database/dashboard");
+const { isDbConnected, savePersistedSetting, deletePersistedSetting } = require("../lib/database/dashboard");
 const lang = getString('app');
 
 function formatPrefix(prefix) {
@@ -169,8 +169,12 @@ Sparky({
         args
     }) => {
         if (!args) return await m.reply(lang.DELVAR_ALERT.replace("{}", m.prefix));
-        const delVariable = await app.deleteVar(args.trim().toUpperCase());
-        return await m.reply(delVariable ? lang.DELVAR_SUCCESS.replace("{}", args.trim().toUpperCase()) : lang.DELVAR_NOTFOUND.replace("{}", args.trim().toUpperCase()));
+        const key = args.trim().toUpperCase();
+        if (isDbConnected()) {
+            try { await deletePersistedSetting(key); } catch { }
+        }
+        const delVariable = await app.deleteVar(key);
+        return await m.reply(delVariable ? lang.DELVAR_SUCCESS.replace("{}", key) : lang.DELVAR_NOTFOUND.replace("{}", key));
     });
 
 
@@ -217,10 +221,17 @@ Sparky({
         if (newMode === "public" || newMode === "private") {
             config.WORK_TYPE = newMode;
             process.env.WORK_TYPE = newMode;
-            try {
-                await setData("bot", newMode, "true", "WORK_TYPE");
-            } catch (e) {
-                console.error("Failed to save WORK_TYPE to database:", e.message);
+            if (isDbConnected()) {
+                try {
+                    await setData("bot", newMode, "true", "WORK_TYPE");
+                } catch (e) {
+                    console.error("Failed to save WORK_TYPE to database:", e.message);
+                }
+                try {
+                    await savePersistedSetting("WORK_TYPE", newMode);
+                } catch (e) {
+                    console.error("Failed to save WORK_TYPE to dashboard settings:", e.message);
+                }
             }
             try {
                 await app.setVar("WORK_TYPE", newMode, m);
@@ -293,7 +304,10 @@ Sparky({
 
         config.WORK_TYPE = mode;
         process.env.WORK_TYPE = mode;
-        try { await setData("bot", mode, "true", "WORK_TYPE"); } catch (e) { }
+        if (isDbConnected()) {
+            try { await setData("bot", mode, "true", "WORK_TYPE"); } catch (e) { }
+            try { await savePersistedSetting("WORK_TYPE", mode); } catch (e) { }
+        }
         try { await app.setVar("WORK_TYPE", mode, m); } catch (e) { }
 
         await m.reply(`${settingsContext.title} set to: ${mode}.`);
