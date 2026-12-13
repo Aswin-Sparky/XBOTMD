@@ -1,7 +1,7 @@
 {
   "name": "X-BOT-MD",
   "version": "4.1.0",
-  "description": "X-BOT-MD is a powerful WhatsApp Helper Bot packed with features like media handling, automation, and more.",
+  "description": "X-BOT-MD is a fast, modular WhatsApp bot featuring voice & video calling, AI call screening, automated voicemail, media downloaders, group management, and a built-in web dashboard.",
   "main": "index.js",
   "scripts": {
     "start": "pm2 start . --attach --name X-BOT-MD",
