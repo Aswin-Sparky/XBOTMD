@@ -1,4 +1,4 @@
-const { Sparky, isPublic, config, ytHelpers } = require("../lib");
+const { Sparky, isPublic, config, ytHelpers, api } = require("../lib");
 const { helpPrefix } = require("./pluginsCore/utils");
 const downloaderConfig = require("../config.js");
 const {
@@ -461,10 +461,13 @@ Sparky(
     if (!args) return await m.reply(lang.NEED_URL);
     try {
       await m.react("⬇️");
-      let response = await getJson(
-        downloaderConfig.API + "/api/downloader/igdl?url=" + args,
-      );
-      for (let i of response.data) {
+      const response = await api.instagram(args);
+      const items = Array.isArray(response?.data) ? response.data : [];
+      if (!items.length) {
+        await m.react("❌");
+        return await m.reply("No downloadable media found.");
+      }
+      for (const i of items) {
         await m.sendMsg(
           m.jid,
           i.url,
@@ -777,12 +780,15 @@ Sparky(
 
       await m.react("⬇️");
 
-      const data = await getJson(
-        downloaderConfig.API + "/api/downloader/fbdl?url=" + match,
-      );
+      const data = await api.facebook(match);
+      const videoUrl = data?.data?.high || data?.data?.low;
+      if (!videoUrl) {
+        await m.react("❌");
+        return await m.reply("No downloadable Facebook video found.");
+      }
 
-      await m.sendFromUrl(data.data.high, {
-        caption: data.data.title,
+      await m.sendFromUrl(videoUrl, {
+        caption: data?.data?.title || "",
       });
 
       await m.react("✅");
@@ -807,12 +813,19 @@ Sparky(
 
       await m.react("⬇️");
 
-      const result = await getJson(
-        downloaderConfig.API + "/api/downloader/terabox?url=" + match,
-      );
+      let result;
+      try {
+        result = await api.terabox(match);
+      } catch {
+        result = await api.request("/api/downloader/terabox", { url: match });
+      }
+      if (!result?.data?.url) {
+        await m.react("❌");
+        return await m.reply("No downloadable TeraBox file found.");
+      }
 
       await m.sendFromUrl(result.data.url, {
-        caption: result.data.title,
+        caption: result.data.title || "",
       });
 
       await m.react("✅");

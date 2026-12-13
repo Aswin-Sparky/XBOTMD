@@ -18,6 +18,7 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
+    "@aswinsparky/api": "latest",
     "@viper-x/fancytext": "^1.0.2",
     "axios": "^1.7.9",
     "baileys": "^7.0.0-rc14",

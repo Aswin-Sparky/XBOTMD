@@ -1,6 +1,7 @@
 const {
   Sparky,
   isPublic,
+  api,
   handleMediaUpload,
   extractViewOnce,
   hasViewOnceContent,
@@ -72,7 +73,9 @@ Sparky(
     try {
       if (!args) return await m.reply("Reply to any text with lang\nEg : trt ml");
       const trtxt = m.quoted?.text;
-      const trt = await getJson(`${config.API}/api/search/translate?text=${trtxt}&lang=${args}`);
+      if (!trtxt) return await m.reply("Reply to any text with lang\nEg : trt ml");
+      const trt = await api.translate(trtxt, args);
+      if (!trt?.result) return await m.reply("Translation failed.");
       return m.reply(`${trt.result}`);
     } catch (e) {
       console.error(e);
