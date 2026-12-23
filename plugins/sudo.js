@@ -1,6 +1,5 @@
 const { Sparky } = require("../lib/");
 const util = require("util");
-const { updatefullpp } = require("./pluginsCore");
 
 Sparky(
     {
@@ -150,6 +149,7 @@ Sparky(
             if (!m.quoted || (!m.quoted.message?.imageMessage))
                 return await m.reply("Reply to an Image");
             let media = await m.quoted.download();
+            const { updatefullpp } = require("./pluginsCore/misc");
             await updatefullpp(m.user, media, client);
             return await m.reply("Profile Picture Updated");
         } catch (e) {

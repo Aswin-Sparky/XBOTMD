@@ -19,7 +19,6 @@ const fs = require('fs');
 const path = require('path');
 const axios = require('axios');
 const NodeCache = require('node-cache');
-const simpleGit = require('simple-git');
 const { Boom } = require('@hapi/boom');
 const {
     makeWASocket,
@@ -32,6 +31,8 @@ const {
 const {
     serialize,
     commands,
+    eventHooks,
+    findMatchingCommand,
     whatsappAutomation,
     callAutomation,
     groupAutomation,
@@ -50,14 +51,62 @@ const {
     getStoredMessage,
     detectPlatform
 } = require('./lib');
-const { initScheduler } = require('./lib/scheduler');
+const {
+    isLiteMode,
+    isDashboardEnabled,
+    isVoipEnabled,
+    isFfmpegEnabled,
+    isUpdateCheckerEnabled,
+    shouldLoadPlugin,
+    getMongoPoolOptions,
+    getCacheLimits,
+    getProfileSummary
+} = require('./lib/profile');
+const { initScheduler, stopScheduler } = require('./lib/scheduler');
 const { saveContact } = require("./lib/database/contacts");
-const { attachDashboard, updateDashboardRuntime, applyPersistedConfigOnBoot, flushLogs, ensureLogRetention } = require('./lib/dashboard');
 const healthHandler = require('./lib/dashboard/routes/health');
-const { callsFor, disposeCallsFor, cleanupAllCalls } = require('./lib/calls/manager');
-const { wireVoicemail } = require('./lib/calls/voicemail');
 const { ensureSessionFiles, markSessionInvalid, readEnvSessionId, hasValidCreds } = require('./lib/sessionManager');
 const { restoreExternalPlugins } = require('./plugins/pluginsCore/pluginInstaller');
+
+const DASHBOARD_ENABLED = isDashboardEnabled();
+const VOIP_ENABLED = isVoipEnabled();
+const profileSummary = getProfileSummary();
+console.log(
+    `[Profile] ${profileSummary.profile.toUpperCase()} mode | dashboard=${DASHBOARD_ENABLED} | voip=${VOIP_ENABLED} | ffmpeg=${isFfmpegEnabled()} | maxMedia=${profileSummary.maxMediaMB}MB | mongoPool=${profileSummary.mongoPool.maxPoolSize}`
+);
+
+let attachDashboard = () => {};
+let updateDashboardRuntime = () => {};
+let applyPersistedConfigOnBoot = async () => {};
+let flushLogs = null;
+let ensureLogRetention = null;
+
+if (DASHBOARD_ENABLED) {
+    const dashboard = require('./lib/dashboard');
+    attachDashboard = dashboard.attachDashboard;
+    updateDashboardRuntime = dashboard.updateDashboardRuntime;
+    applyPersistedConfigOnBoot = dashboard.applyPersistedConfigOnBoot;
+    flushLogs = dashboard.flushLogs;
+    ensureLogRetention = dashboard.ensureLogRetention;
+}
+
+// Lazy VoIP/voicemail subsystem: never loaded in Lite Mode unless LITE_ENABLE_VOIP=true
+let callsManagerMod = null;
+let voicemailMod = null;
+function getCallsManager() {
+    if (!VOIP_ENABLED) return null;
+    if (!callsManagerMod) {
+        callsManagerMod = require('./lib/calls/manager');
+    }
+    return callsManagerMod;
+}
+function getVoicemailMod() {
+    if (!VOIP_ENABLED) return null;
+    if (!voicemailMod) {
+        voicemailMod = require('./lib/calls/voicemail');
+    }
+    return voicemailMod;
+}
 
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 
@@ -70,9 +119,10 @@ if (!rawDbUrl) {
     process.exit(1);
 }
 
+const mongoPool = getMongoPoolOptions();
 mongoose.connect(rawDbUrl, {
-    maxPoolSize: 15,
-    minPoolSize: 2,
+    maxPoolSize: mongoPool.maxPoolSize,
+    minPoolSize: mongoPool.minPoolSize,
     serverSelectionTimeoutMS: 15000,
     socketTimeoutMS: 45000,
 }).then(() => {
@@ -97,13 +147,19 @@ const PORT = process.env.PORT || config.PORT || 8080;
 
 app.get('/health', healthHandler);
 
-attachDashboard(app);
+if (DASHBOARD_ENABLED) {
+    attachDashboard(app);
+}
 
 const PLATFORMCHECK = detectPlatform();
 console.log(`Running on platform: ${PLATFORMCHECK}`);
 
 let server = null;
-const SHOULD_BIND_PORT = process.env.DISABLE_DASHBOARD !== "true";
+// Preserve explicit DISABLE_DASHBOARD=true behavior (no port bound on VPS).
+// In Lite Mode with dashboard disabled, still bind minimal /health-only server if platform supplies PORT.
+const SHOULD_BIND_PORT =
+    DASHBOARD_ENABLED ||
+    (process.env.DISABLE_DASHBOARD !== "true" && Boolean(process.env.PORT));
 
 // Keep-alive HTTP server for cloud/container platforms
 if (SHOULD_BIND_PORT) {
@@ -134,7 +190,14 @@ async function gracefulShutdown(signal) {
             clearTimeout(reconnectTimer);
             reconnectTimer = null;
         }
-        await cleanupAllCalls();
+        if (updateCheckTimer) {
+            clearInterval(updateCheckTimer);
+            updateCheckTimer = null;
+        }
+        stopScheduler();
+        if (callsManagerMod) {
+            await callsManagerMod.cleanupAllCalls();
+        }
         if (typeof flushActivityBuffer === 'function') {
             await flushActivityBuffer();
         }
@@ -157,23 +220,26 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 // ==========================================
 // 4. Group Cache & Plugins Registry
 // ==========================================
+const cacheLimits = getCacheLimits();
 const groupCache = new NodeCache({
-    stdTTL: 3600,         // Cache expires in 1 hour
-    checkperiod: 600,     // Clean expired keys every 10 minutes
+    stdTTL: cacheLimits.groupStdTTL,
+    checkperiod: isLiteMode() ? 300 : 600,
     useClones: false,     // Improve performance
     deleteOnExpire: true, // Auto-delete expired entries
-    maxKeys: 500
+    maxKeys: cacheLimits.groupMaxKeys
 });
 
 const logger = P({ level: 'silent' });
 
 let updateCheckTimer = null;
 function startUpdateChecker(client) {
+    if (!isUpdateCheckerEnabled()) return;
     if (updateCheckTimer) {
         clearInterval(updateCheckTimer);
         updateCheckTimer = null;
     }
 
+    const simpleGit = require('simple-git');
     const git = simpleGit();
     const runCheck = async () => {
         try {
@@ -220,16 +286,27 @@ let pluginsLoaded = false;
 function loadAllPlugins() {
     if (pluginsLoaded) return;
     const pluginFiles = fs.readdirSync('./plugins').filter(file => path.extname(file) === '.js');
-    pluginFiles.forEach(file => {
+    let loadedCount = 0;
+    const skipped = [];
+    for (const file of pluginFiles) {
+        if (!shouldLoadPlugin(file)) {
+            skipped.push(file);
+            continue;
+        }
         try {
             require(`./plugins/${file}`);
+            loadedCount++;
         } catch (e) {
             console.error(`Error loading plugin ${file}:`, e.message);
         }
-    });
+    }
     pluginsLoaded = true;
-    updateDashboardRuntime({ pluginsCount: pluginFiles.length });
-    console.log(`Loaded ${pluginFiles.length} plugins.`);
+    updateDashboardRuntime({ pluginsCount: loadedCount });
+    if (skipped.length > 0) {
+        console.log(`Loaded ${loadedCount}/${pluginFiles.length} plugins (skipped ${skipped.length} in ${profileSummary.profile} mode: ${skipped.join(', ')}).`);
+    } else {
+        console.log(`Loaded ${loadedCount} plugins.`);
+    }
 }
 
 async function initializePlugins() {
@@ -407,9 +484,11 @@ async function connectWhatsApp() {
             });
         }
 
-        // Attach calling signaling + voicemail automation once per socket
-        callsFor(client).attach(client);
-        wireVoicemail(client);
+        // Attach calling signaling + voicemail automation once per socket (only when VoIP is enabled)
+        if (VOIP_ENABLED) {
+            getCallsManager()?.callsFor(client).attach(client);
+            getVoicemailMod()?.wireVoicemail(client);
+        }
 
         let qrEmitted = false;
         let closeHandled = false;
@@ -480,7 +559,9 @@ async function connectWhatsApp() {
             } else if (connection === 'close') {
                 if (closeHandled) return;
                 closeHandled = true;
-                disposeCallsFor(client);
+                if (callsManagerMod) {
+                    callsManagerMod.disposeCallsFor(client);
+                }
                 try { client.ev?.removeAllListeners?.(); } catch { }
                 try { client.ws?.close?.(); } catch { }
                 updateDashboardRuntime({ whatsappConnected: false });
@@ -588,31 +669,31 @@ async function connectWhatsApp() {
                     )
                 );
 
-                // Execute matching commands
-                for (const Sparky of commands) {
-                    if (Sparky.cmdName && isCommandDisabled(Sparky.cmdName)) continue;
+                // 1. Run event hooks (text/message listeners)
+                for (const hook of eventHooks) {
+                    if (hook.cmdName && isCommandDisabled(hook.cmdName)) continue;
+                    if (hook.fromMe && !m.sudo) continue;
                     try {
-                        if (Sparky.on) {
-                            if (Sparky.fromMe && !m.sudo) continue;
-                            await Sparky.function({ m, args: m.body, client });
-                        } else if (isCommandMessage && Sparky.name && Sparky.name.test(bodyText)) {
-                            // 1. Strict Private Mode Access Control:
-                            if (isPrivateMode && !m.sudo) {
-                                break;
-                            }
-
-                            // 2. Owner-only command access control across all modes:
-                            if ((Sparky.onlyOwner || Sparky.fromMe) && !m.sudo) {
-                                break;
-                            }
-
-                            const match = bodyText.match(Sparky.name);
-                            const args = match && match[1] ? match[1].trim() : "";
-                            await Sparky.function({ m, args, client });
-                            break; // Command executed; stop evaluating subsequent commands
-                        }
+                        await hook.function({ m, args: m.body, client });
                     } catch (error) {
-                        console.error(`Command error (${Sparky.cmdName || 'unnamed'}):`, error?.message || error);
+                        console.error(`Hook error (${hook.cmdName || hook.on || 'unnamed'}):`, error?.message || error);
+                    }
+                }
+
+                // 2. O(1) indexed command lookup (with regex fallback for complex patterns)
+                if (isCommandMessage) {
+                    const matched = findMatchingCommand(bodyText, prefix);
+                    if (matched) {
+                        const { entry: matchedCmd, args } = matched;
+                        const blockedByMode = isPrivateMode && !m.sudo;
+                        const blockedByOwner = (matchedCmd.onlyOwner || matchedCmd.fromMe) && !m.sudo;
+                        if (!blockedByMode && !blockedByOwner) {
+                            try {
+                                await matchedCmd.function({ m, args, client });
+                            } catch (error) {
+                                console.error(`Command error (${matchedCmd.cmdName || 'unnamed'}):`, error?.message || error);
+                            }
+                        }
                     }
                 }
             }

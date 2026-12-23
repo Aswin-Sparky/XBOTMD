@@ -1,6 +1,6 @@
 const { Sparky, isPublic } = require("../lib");
 const config = require("../config");
-const { getJson } = require("./pluginsCore");
+const { getJson } = require("./pluginsCore/utils");
 const { removeEmojis, formatItalics } = require("./pluginsCore/utils");
 const { isBotCommand } = require("./pluginsCore/validation");
 const {

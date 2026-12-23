@@ -1,41 +1,45 @@
-const { Sparky, isPublic, config, ytHelpers, api } = require("../lib");
-const { helpPrefix } = require("./pluginsCore/utils");
+const { Sparky, isPublic, config, api } = require("../lib");
+const { isLiteMode, isOptionalPluginEnabled, isFfmpegEnabled } = require("../lib/profile");
+const { fetchMediaOnce } = require("../lib/mediaGuard");
+const { helpPrefix, getBuffer, getJson, isUrl } = require("./pluginsCore/utils");
+const { getString } = require("./pluginsCore/language");
+const { gis } = require("./pluginsCore/gis");
 const downloaderConfig = require("../config.js");
-const {
-  gis,
-  getBuffer,
-  getJson,
-  getString,
-  isUrl,
-  ytmp4Sessions,
-  getYouTubeQualities,
-  downloadAndSendVideo,
-  ytEngine,
-} = require("./pluginsCore");
 const { savePinSession, getPinSession } = require("./pluginsCore/sessions");
 const lang = getString("download");
-const {
-  sendYoutubeAudio,
-  sendYoutubeVideo,
-  youtubeUrlFrom,
-  videoIdOf,
-  getVideoInfo,
-  assertWithinLimits,
-  qualityMenuText,
-  qualityOptions,
-  failureText,
-  runInChatQueue,
-  getReplySession,
-  sendTextMessage,
-  editTextMessage,
-} = ytHelpers;
-const {
-  watchUrl,
-  stripItalics,
-  listedVideo,
-  runSearch,
-  sendVideoDetails,
-} = require("./search.js");
+
+const ENABLE_LOCAL_YT = !isLiteMode() || isOptionalPluginEnabled("youtube");
+const ENABLE_TS = isFfmpegEnabled() || isOptionalPluginEnabled("ts");
+
+if (ENABLE_LOCAL_YT) {
+  const { ytHelpers, ytEngine } = require("../lib");
+  const {
+    ytmp4Sessions,
+    getYouTubeQualities,
+    downloadAndSendVideo,
+  } = require("./pluginsCore/ytdlp");
+  const {
+    sendYoutubeAudio,
+    sendYoutubeVideo,
+    youtubeUrlFrom,
+    videoIdOf,
+    getVideoInfo,
+    assertWithinLimits,
+    qualityMenuText,
+    qualityOptions,
+    failureText,
+    runInChatQueue,
+    getReplySession,
+    sendTextMessage,
+    editTextMessage,
+  } = ytHelpers;
+  const {
+    watchUrl,
+    stripItalics,
+    listedVideo,
+    runSearch,
+    sendVideoDetails,
+  } = require("./search.js");
 
 Sparky(
   {
@@ -448,6 +452,7 @@ Sparky(
     }
   },
 );
+} // end ENABLE_LOCAL_YT block (song, ytv, video, yta, play, YT reply hook)
 
 Sparky(
   {
@@ -521,21 +526,27 @@ Sparky(
       let i = 0;
       let page = 1;
       const seenUrls = new Set(results);
-      const imagesToSend = [];
 
       while (successCount < count && i < results.length) {
         try {
-          const imageBuffer = await getBuffer(results[i], {
+          const { buffer: buf } = await fetchMediaOnce(results[i], {
             timeout: 10000,
           });
-          const buf = Buffer.from(imageBuffer);
 
           if (buf.length > 0) {
-            imagesToSend.push(buf);
+            await client.sendMessage(
+              m.jid,
+              {
+                image: buf,
+              },
+              {
+                quoted: m,
+              },
+            );
             successCount++;
           }
         } catch (err) {
-          console.log(`Failed to buffer image ${i + 1}:`, err.message);
+          console.log(`Failed to send image ${i + 1}:`, err.message);
         }
 
         i++;
@@ -554,24 +565,8 @@ Sparky(
         }
       }
 
-      if (imagesToSend.length === 0) {
+      if (successCount === 0) {
         return await m.reply("Failed to download any images.");
-      }
-
-      for (const imageBuffer of imagesToSend) {
-        try {
-          await client.sendMessage(
-            m.jid,
-            {
-              image: imageBuffer,
-            },
-            {
-              quoted: m,
-            },
-          );
-        } catch (sendErr) {
-          console.log("Failed to send image:", sendErr.message);
-        }
       }
 
       if (successCount < count) {
@@ -831,7 +826,11 @@ Sparky(
       await m.react("✅");
     } catch (error) {
       await m.react("❌");
+      if (error?.code === "MEDIA_TOO_LARGE") {
+        return await m.reply(`${error.message}\nDirect link: ${error.url || "N/A"}`.replace(/\nDirect link: N\/A$/, ""));
+      }
       console.error(error);
+      return await m.reply("Failed to download TeraBox file.");
     }
   },
 );
@@ -877,6 +876,13 @@ Sparky(
   },
 );
 
+if (ENABLE_LOCAL_YT) {
+  const { ytHelpers, ytEngine } = require("../lib");
+  const {
+    ytmp4Sessions,
+    getYouTubeQualities,
+    downloadAndSendVideo,
+  } = require("./pluginsCore/ytdlp");
 Sparky(
   {
     name: "ytmp4",
@@ -1132,7 +1138,9 @@ Sparky(
     });
   },
 );
+} // end ENABLE_LOCAL_YT block (ytmp4)
 
+if (ENABLE_TS) {
 Sparky(
   {
     name: "ts",
@@ -1242,3 +1250,4 @@ Sparky(
     }
   },
 );
+} // end ENABLE_TS block (ts)

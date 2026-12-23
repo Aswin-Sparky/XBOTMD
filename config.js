@@ -1,8 +1,26 @@
 const fs = require("fs");
 const dotenv = require("dotenv");
 
-function toBool(value) {
-	return value === "true";
+function toBool(value, fallback = false) {
+	if (typeof value === "boolean") return value;
+	if (value === undefined || value === null || String(value).trim() === "") return fallback;
+	const normalized = String(value).trim().toLowerCase();
+	if (["true", "1", "yes", "on"].includes(normalized)) return true;
+	if (["false", "0", "no", "off"].includes(normalized)) return false;
+	return fallback;
+}
+
+function toPositiveInt(value, fallback, min = 1, max = 10000) {
+	const parsed = parseInt(value, 10);
+	if (!Number.isFinite(parsed) || parsed < min) return fallback;
+	return Math.min(max, parsed);
+}
+
+function toProfile(value) {
+	const normalized = String(value || "full").trim().toLowerCase();
+	if (normalized === "full" || normalized === "lite") return normalized;
+	console.warn(`[Config] Invalid BOT_PROFILE="${value}". Falling back to "full". Valid values: full, lite.`);
+	return "full";
 }
 
 if (fs.existsSync("config.env")) {
@@ -11,6 +29,9 @@ if (fs.existsSync("config.env")) {
 	});
 }
 
+const resolvedProfile = toProfile(process.env.BOT_PROFILE || "full");
+const isLiteProfile = resolvedProfile === "lite";
+
 module.exports = {
 	VERSION: require("./package.json").version,
 	ALLOWED_CALLS: process.env.ALLOWED_CALLS || "",
@@ -18,7 +39,17 @@ module.exports = {
 	BGMBOT: toBool(process.env.BGMBOT || "false"),
 	BGM_GIST_URL: process.env.BGM_GIST_URL || "",
 	AUDIO_DATA: process.env.AUDIO_DATA || "X BOT MD;ASWIN SPARKY;https://files.catbox.moe/ttdne9.jpg",
-	AUTO_STATUS_VIEW: toBool(process.env.AUTO_STATUS_VIEW || "flase"),
+	AUTO_STATUS_VIEW: toBool(process.env.AUTO_STATUS_VIEW || "false"),
+	BOT_PROFILE: resolvedProfile,
+	LITE_ALLOW_FFMPEG: toBool(process.env.LITE_ALLOW_FFMPEG, false),
+	LITE_ENABLE_DASHBOARD: toBool(process.env.LITE_ENABLE_DASHBOARD, false),
+	LITE_ENABLE_VOIP: toBool(process.env.LITE_ENABLE_VOIP, false),
+	LITE_MAX_MEDIA_MB: toPositiveInt(process.env.LITE_MAX_MEDIA_MB, isLiteProfile ? 25 : 200, 1, 2000),
+	LITE_OPTIONAL_PLUGINS: process.env.LITE_OPTIONAL_PLUGINS || "",
+	LITE_DISABLED_PLUGINS: process.env.LITE_DISABLED_PLUGINS || "",
+	MONGO_MAX_POOL_SIZE: toPositiveInt(process.env.MONGO_MAX_POOL_SIZE, isLiteProfile ? 5 : 15, 1, 50),
+	FFMPEG_CONCURRENCY: toPositiveInt(process.env.FFMPEG_CONCURRENCY, isLiteProfile ? 1 : 2, 1, 8),
+	ENABLE_UPDATE_CHECKER: toBool(process.env.ENABLE_UPDATE_CHECKER, !isLiteProfile),
 	BOT_INFO: process.env.BOT_INFO || "X-BOT-MD;ASWIN SPARKY;https://url.aswinsparky.qzz.io/xbotmd.jpg",
 	CALL_BLOCK: toBool(process.env.CALL_BLOCK || "false"),
 	CALL_BLOCK_MSG: process.env.CALL_BLOCK_MSG || "_Calls are not allowed. Please don’t call again!._",

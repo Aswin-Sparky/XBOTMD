@@ -1,6 +1,5 @@
 const config = require("../../config");
 const { default: axios } = require("axios");
-const simpleGit = require("simple-git");
 const { exec } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -49,7 +48,7 @@ class appClient {
     this.exec = options.exec || exec;
     this.http = options.http || axios;
     this.platform = options.platform || detectPlatform(this.env);
-    this.git = options.git || simpleGit({ baseDir: this.cwd });
+    this._git = options.git || null;
     this.config = options.config || config;
 
     this.koyeb = options.koyeb || axios.create({
@@ -76,6 +75,18 @@ class appClient {
         "Content-Type": "application/json",
       },
     });
+  }
+
+  get git() {
+    if (!this._git) {
+      const simpleGit = require("simple-git");
+      this._git = simpleGit({ baseDir: this.cwd });
+    }
+    return this._git;
+  }
+
+  set git(value) {
+    this._git = value;
   }
 
   getEnvFilePath() {

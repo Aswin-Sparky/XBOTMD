@@ -1,6 +1,6 @@
 const { Sparky, isPublic } = require("../lib/");
 const config = require("../config.js");
-const { getJson } = require('./pluginsCore');
+const { getJson } = require('./pluginsCore/utils');
 
 async function getRepoInfo(m) {
     const data = await getJson('https://api.github.com/repos/Aswin-Sparky/XBOTMD');

@@ -1,5 +1,5 @@
 const { Sparky, setData } = require('../lib');
-const { getString } = require('./pluginsCore');
+const { getString } = require('./pluginsCore/language');
 const appClient = require('./pluginsCore/app.js');
 const app = new appClient();
 const config = require("../config");

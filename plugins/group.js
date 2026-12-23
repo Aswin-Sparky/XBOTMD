@@ -1,6 +1,6 @@
 const {delay} = require('baileys');
 const {Sparky, isPublic} = require('../lib');
-const {getString} = require('./pluginsCore');
+const {getString} = require('./pluginsCore/language');
 const {getGroupTarget} = require('./pluginsCore/group');
 const lang = getString('group');
 

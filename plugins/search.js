@@ -1,5 +1,6 @@
 const axios = require("axios");
 const { Sparky, isPublic, ytHelpers } = require("../lib");
+const { shouldLoadPlugin } = require("../lib/profile");
 const { helpPrefix } = require("./pluginsCore/utils");
 
 const {
@@ -205,6 +206,7 @@ async function showVideoDetails(m, client, url) {
   }
 }
 
+if (shouldLoadPlugin("search.js")) {
 Sparky(
   {
     name: "yts",
@@ -237,6 +239,7 @@ Sparky(
     );
   }
 );
+}
 
 module.exports = {
   watchUrl,

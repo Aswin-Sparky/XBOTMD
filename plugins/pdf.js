@@ -3,9 +3,38 @@ const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { removeFiles } = require("./pluginsCore/ffmpeg");
+const { isLiteMode } = require("../lib/profile");
 
+const PDF_MAX_ITEMS = isLiteMode() ? 20 : 50;
+const PDF_MAX_BYTES = (isLiteMode() ? 15 : 60) * 1024 * 1024;
+const PDF_TTL_MS = 30 * 60 * 1000;
 const pdfStore = {};
+
+function removeTmpFiles(files = []) {
+  return Promise.all(
+    files.filter(Boolean).map((file) => fs.promises.unlink(file).catch(() => {}))
+  );
+}
+
+function getChatStore(jid) {
+  const entry = pdfStore[jid];
+  if (!entry) return null;
+  if (Date.now() - entry.updatedAt > PDF_TTL_MS) {
+    delete pdfStore[jid];
+    return null;
+  }
+  return entry;
+}
+
+function ensureChatStore(jid) {
+  let entry = getChatStore(jid);
+  if (!entry) {
+    entry = { items: [], bytes: 0, updatedAt: Date.now() };
+    pdfStore[jid] = entry;
+  }
+  entry.updatedAt = Date.now();
+  return entry;
+}
 
 Sparky(
   {
@@ -16,8 +45,9 @@ Sparky(
   },
   async ({ m, client }) => {
     const filePath = path.join(os.tmpdir(), `xbot_pdf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.pdf`);
+    const entry = getChatStore(m.jid);
     try {
-      if (!pdfStore[m.jid] || pdfStore[m.jid].length === 0) {
+      if (!entry || entry.items.length === 0) {
         return m.reply("No images stored");
       }
 
@@ -31,7 +61,7 @@ Sparky(
         doc.on("error", reject);
         doc.pipe(writeStream);
 
-        pdfStore[m.jid].forEach((item, index) => {
+        entry.items.forEach((item, index) => {
           if (index !== 0) doc.addPage();
           if (item.type === "image") {
             doc.image(item.content, { fit: [500, 700], align: "center", valign: "center" });
@@ -54,14 +84,14 @@ Sparky(
         { quoted: m }
       );
 
-      pdfStore[m.jid] = [];
+      delete pdfStore[m.jid];
       await m.react("✅");
     } catch (err) {
       console.log(err);
       await m.react("❌");
       m.reply("Error creating PDF");
     } finally {
-      await removeFiles([filePath]);
+      await removeTmpFiles([filePath]);
     }
   }
 );
@@ -79,11 +109,18 @@ Sparky(
     }
 
     await m.react("⏳");
+    const entry = ensureChatStore(m.jid);
+    if (entry.items.length >= PDF_MAX_ITEMS) {
+      return m.reply(`PDF queue limit reached (${PDF_MAX_ITEMS} items). Send .pdf or .clearpdf first.`);
+    }
     const buffer = await m.quoted.download();
-    if (!pdfStore[m.jid]) pdfStore[m.jid] = [];
-    pdfStore[m.jid].push({ type: "image", content: buffer });
+    if (entry.bytes + buffer.length > PDF_MAX_BYTES) {
+      return m.reply(`PDF memory limit reached (${Math.round(PDF_MAX_BYTES / 1048576)} MB). Send .pdf or .clearpdf first.`);
+    }
+    entry.items.push({ type: "image", content: buffer });
+    entry.bytes += buffer.length;
     await m.react("🍻");
-    m.reply(`Image added: ${pdfStore[m.jid].length}`);
+    m.reply(`Image added: ${entry.items.length}`);
   }
 );
 
@@ -97,9 +134,17 @@ Sparky(
   async ({ m }) => {
     const text = m.quoted?.text || m.text.split(" ").slice(1).join(" ");
     if (!text) return m.reply("Provide or reply to text");
-    if (!pdfStore[m.jid]) pdfStore[m.jid] = [];
-    pdfStore[m.jid].push({ type: "text", content: text });
-    m.reply(`Text added: ${pdfStore[m.jid].length}`);
+    const entry = ensureChatStore(m.jid);
+    if (entry.items.length >= PDF_MAX_ITEMS) {
+      return m.reply(`PDF queue limit reached (${PDF_MAX_ITEMS} items). Send .pdf or .clearpdf first.`);
+    }
+    const byteLen = Buffer.byteLength(text, "utf8");
+    if (entry.bytes + byteLen > PDF_MAX_BYTES) {
+      return m.reply(`PDF memory limit reached (${Math.round(PDF_MAX_BYTES / 1048576)} MB). Send .pdf or .clearpdf first.`);
+    }
+    entry.items.push({ type: "text", content: text });
+    entry.bytes += byteLen;
+    m.reply(`Text added: ${entry.items.length}`);
   }
 );
 
@@ -112,7 +157,7 @@ Sparky(
     desc: "Clear stored images for PDF creation",
   },
   async ({ m }) => {
-    pdfStore[m.jid] = [];
+    delete pdfStore[m.jid];
     m.reply("Cleared stored images for PDF");
   }
 );

@@ -1,21 +1,16 @@
 const mongoose = require("mongoose");
-const { Sparky, commands, config, ytHelpers, getData, setData } = require("../lib");
+const { Sparky, commands, config, getData, setData } = require("../lib");
 const { helpPrefix } = require("./pluginsCore/utils");
-
 const {
-  getVideoInfo,
-  sendYoutubeAudio,
-  youtubeUrlFrom,
-  videoIdOf,
-  assertWithinLimits,
-  qualityMenuText,
-  qualityOptions,
-  failureText,
   runInChatQueue,
   setReplySession,
   sendTextMessage,
   isBotSentMessage,
-} = ytHelpers;
+} = require("./pluginsCore/messageHelpers");
+
+function getYt() {
+  return require("../lib").ytHelpers;
+}
 
 const DOWNLOAD_COMMANDS = new Set([
   "insta",
@@ -99,6 +94,7 @@ function readChatList() {
 }
 
 async function downloadYoutubeLink(m, client, text, link) {
+  const { youtubeUrlFrom, sendYoutubeAudio, getVideoInfo, assertWithinLimits, videoIdOf, qualityMenuText, qualityOptions, failureText } = getYt();
   const url = youtubeUrlFrom(link);
   if (!url) {
     if (typeof m.react === "function") await m.react("❌").catch(() => { });
@@ -171,7 +167,7 @@ Sparky(
 
       const ytUrls = [];
       for (const rawUrl of getAllUrls(text)) {
-        const canonical = youtubeUrlFrom(rawUrl);
+        const canonical = getYt().youtubeUrlFrom(rawUrl);
         if (canonical) ytUrls.push(canonical);
       }
       if (!ytUrls.length) return;

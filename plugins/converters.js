@@ -8,37 +8,49 @@ const {
   recoverViewOnceFromStore,
   downloadMedia,
 } = require("../lib");
-const {
-  getString,
-  AudioData,
-  parseAudioData,
-  convertToMp3,
-  getBuffer,
-  getJson,
-  audioToBlackVideo,
-  webpToMp4,
-  rotateMedia,
-  trimMedia,
-  audioSlow,
-  audioSpeed,
-  audioBass,
-  audioBlow,
-  audioDeep,
-  audioEarrape,
-  audioFast,
-  audioFat,
-  audioNightcore,
-  audioReverse,
-  audioSquirrel,
-  detectMediaKind,
-  downloadTargetMedia,
-  aiTTS,
-  AI_TTS_VOICES,
-} = require("./pluginsCore");
+const { getString } = require("./pluginsCore/language");
+const { aiTTS, AI_TTS_VOICES } = require("./pluginsCore/aiTts");
+const { isFfmpegEnabled } = require("../lib/profile");
 const googleTTS = require("google-tts-api");
 const config = require("../config.js");
 
 const lang = getString("converters");
+const FFMPEG_ENABLED = isFfmpegEnabled();
+
+// Lazy-load heavy FFmpeg/WebP/ID3 modules only when FFmpeg commands are actually enabled
+let _convDeps = null;
+function getConverterDeps() {
+  if (!_convDeps) {
+    const audio = require("./pluginsCore/audio");
+    const conv = require("./pluginsCore/converters");
+    const media = require("./pluginsCore/media");
+    const utils = require("./pluginsCore/utils");
+    _convDeps = {
+      AudioData: audio.AudioData,
+      parseAudioData: audio.parseAudioData,
+      convertToMp3: audio.convertToMp3,
+      audioToBlackVideo: audio.audioToBlackVideo,
+      audioSlow: audio.audioSlow,
+      audioSpeed: audio.audioSpeed,
+      audioBass: audio.audioBass,
+      audioBlow: audio.audioBlow,
+      audioDeep: audio.audioDeep,
+      audioEarrape: audio.audioEarrape,
+      audioFast: audio.audioFast,
+      audioFat: audio.audioFat,
+      audioNightcore: audio.audioNightcore,
+      audioReverse: audio.audioReverse,
+      audioSquirrel: audio.audioSquirrel,
+      webpToMp4: conv.webpToMp4,
+      rotateMedia: conv.rotateMedia,
+      trimMedia: conv.trimMedia,
+      detectMediaKind: media.detectMediaKind,
+      downloadTargetMedia: media.downloadTargetMedia,
+      getBuffer: utils.getBuffer,
+    };
+  }
+  return _convDeps;
+}
 
 Sparky(
   {
@@ -210,6 +222,7 @@ Sparky(
   }
 );
 
+if (FFMPEG_ENABLED) {
 Sparky(
   {
     name: "sticker",
@@ -219,6 +232,7 @@ Sparky(
     alias: ["s"],
   },
   async ({ m, args }) => {
+    const { detectMediaKind, downloadTargetMedia } = getConverterDeps();
     const { target, isImage, isVideo, isSticker } = detectMediaKind(m);
     if (!isImage && !isVideo && !isSticker) {
       return await m.reply(lang.STICKER_ALERT || "Reply to a photo or video to convert to sticker!");
@@ -243,6 +257,7 @@ Sparky(
 );
 
 async function buildTaggedMp3(mediaBuffer, args) {
+  const { convertToMp3, parseAudioData, getBuffer, AudioData } = getConverterDeps();
   const rawMp3 = await convertToMp3(mediaBuffer);
   const meta = parseAudioData(args);
   let coverBuf = null;
@@ -267,6 +282,7 @@ Sparky(
     alias: ["tomp3"],
   },
   async ({ m, client, args }) => {
+    const { detectMediaKind, downloadTargetMedia } = getConverterDeps();
     const { target, isAudio, isVideo } = detectMediaKind(m);
     if (!isAudio && !isVideo) {
       return await m.reply(lang.MP3_ALERT || "Reply to an audio or video message to convert to MP3!");
@@ -293,6 +309,7 @@ Sparky(
     desc: lang.TAKE_DESC,
   },
   async ({ m, args, client }) => {
+    const { detectMediaKind } = getConverterDeps();
     const { target, isSticker, isAudio, isImage, isVideo } = detectMediaKind(m);
     const isImageOrVideo = isImage || isVideo;
     if (!m.quoted || (!isSticker && !isAudio && !isImageOrVideo)) {
@@ -331,6 +348,7 @@ Sparky(
     return await m.react("✅");
   }
 );
+} // end FFMPEG_ENABLED block (sticker, mp3, take, photo)
 
 async function sendSmartTts(m, client, args, defaultLang = "en") {
   const query = (args || m.quoted?.text || "").trim();
@@ -424,6 +442,7 @@ Sparky(
   async ({ m, client, args }) => sendSmartTts(m, client, args, "en")
 );
 
+if (FFMPEG_ENABLED) {
 Sparky(
   {
     name: "mp4",
@@ -437,6 +456,7 @@ Sparky(
     }
     try {
       await m.react("⏳");
+      const { webpToMp4 } = getConverterDeps();
       const buffer = await m.quoted.download();
       const mp4Buffer = await webpToMp4(buffer);
       await m.sendMsg(m.jid, mp4Buffer, { quoted: m }, "video");
@@ -462,6 +482,7 @@ Sparky(
     }
     try {
       await m.react("⏳");
+      const { webpToMp4 } = getConverterDeps();
       const buffer = await m.quoted.download();
       const videoBuffer = m.quoted.message.stickerMessage ? await webpToMp4(buffer) : buffer;
       await m.sendMsg(m.jid, videoBuffer, { gifPlayback: true, quoted: m }, "video");
@@ -475,6 +496,7 @@ Sparky(
 );
 
 async function sendAudioToBlackVideo({ m }) {
+  const { detectMediaKind, downloadTargetMedia, audioToBlackVideo } = getConverterDeps();
   const { target, isAudio } = detectMediaKind(m);
   if (!isAudio) return await m.reply("Reply to an audio message!");
   try {
@@ -501,6 +523,7 @@ Sparky(
     desc: "Rotate image or video in any direction (left, right, vertical, horizontal, 90, 180, 270)",
   },
   async ({ m, args }) => {
+    const { detectMediaKind, downloadTargetMedia, rotateMedia } = getConverterDeps();
     const { target, isImage, isSticker, isVideo } = detectMediaKind(m);
     if (!isImage && !isSticker && !isVideo) {
       return await m.reply("Reply to an image or video!\nExample: .rotate left, right, vertical, horizontal, 90, 180");
@@ -536,6 +559,7 @@ Sparky(
     desc: "Trim audio or video by duration",
   },
   async ({ m, args }) => {
+    const { detectMediaKind, downloadTargetMedia, trimMedia } = getConverterDeps();
     const { target, isAudio, isVideo } = detectMediaKind(m);
     if (!isAudio && !isVideo) {
       return await m.reply("Reply to an audio or video!\nExample: .trim 1.0,3.0");
@@ -563,17 +587,17 @@ Sparky(
 );
 
 const AUDIO_EFFECT_COMMANDS = [
-  { name: "slow", alias: ["slowmo", "slow-mo"], desc: "Slows down music & decreases pitch (slowed audio)", fn: audioSlow },
-  { name: "speed", desc: "Speeds up music & raises pitch", fn: audioSpeed },
-  { name: "bass", desc: "Boosts bass frequencies of an audio", fn: (buf, args) => audioBass(buf, args ? parseInt(args, 10) || 20 : 20), errorMsg: "Failed to boost bass: " },
-  { name: "blow", alias: ["blown"], desc: "Applies blown / bit crusher effect to audio", fn: audioBlow },
-  { name: "deep", desc: "Applies deep pitch effect to audio", fn: audioDeep },
-  { name: "rep", alias: ["earrape"], desc: "Increases volume / earrape effect", fn: audioEarrape },
-  { name: "fast", desc: "Speeds up audio tempo", fn: audioFast },
-  { name: "fat", desc: "Applies fat audio filter", fn: audioFat },
-  { name: "nightcore", desc: "Applies nightcore pitch and tempo effect", fn: audioNightcore },
-  { name: "reverse", desc: "Reverses the audio clip", fn: audioReverse },
-  { name: "squirrel", desc: "High pitched squirrel / chipmunk effect", fn: audioSquirrel },
+  { name: "slow", alias: ["slowmo", "slow-mo"], desc: "Slows down music & decreases pitch (slowed audio)", fn: (buf) => getConverterDeps().audioSlow(buf) },
+  { name: "speed", desc: "Speeds up music & raises pitch", fn: (buf) => getConverterDeps().audioSpeed(buf) },
+  { name: "bass", desc: "Boosts bass frequencies of an audio", fn: (buf, args) => getConverterDeps().audioBass(buf, args ? parseInt(args, 10) || 20 : 20), errorMsg: "Failed to boost bass: " },
+  { name: "blow", alias: ["blown"], desc: "Applies blown / bit crusher effect to audio", fn: (buf) => getConverterDeps().audioBlow(buf) },
+  { name: "deep", desc: "Applies deep pitch effect to audio", fn: (buf) => getConverterDeps().audioDeep(buf) },
+  { name: "rep", alias: ["earrape"], desc: "Increases volume / earrape effect", fn: (buf) => getConverterDeps().audioEarrape(buf) },
+  { name: "fast", desc: "Speeds up audio tempo", fn: (buf) => getConverterDeps().audioFast(buf) },
+  { name: "fat", desc: "Applies fat audio filter", fn: (buf) => getConverterDeps().audioFat(buf) },
+  { name: "nightcore", desc: "Applies nightcore pitch and tempo effect", fn: (buf) => getConverterDeps().audioNightcore(buf) },
+  { name: "reverse", desc: "Reverses the audio clip", fn: (buf) => getConverterDeps().audioReverse(buf) },
+  { name: "squirrel", desc: "High pitched squirrel / chipmunk effect", fn: (buf) => getConverterDeps().audioSquirrel(buf) },
 ];
 
 for (const effect of AUDIO_EFFECT_COMMANDS) {
@@ -586,6 +610,7 @@ for (const effect of AUDIO_EFFECT_COMMANDS) {
       ...(effect.alias ? { alias: effect.alias } : {}),
     },
     async ({ m, client, args }) => {
+      const { detectMediaKind, downloadTargetMedia } = getConverterDeps();
       const { target, isAudio, isVideo } = detectMediaKind(m);
       if (!isAudio && !isVideo) {
         return await m.reply("Reply to an audio or video message!");
@@ -604,3 +629,4 @@ for (const effect of AUDIO_EFFECT_COMMANDS) {
     }
   );
 }
+} // end FFMPEG_ENABLED block (mp4, gif, black, mixify, rotate, trim, audio effects)

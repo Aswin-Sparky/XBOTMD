@@ -1,5 +1,5 @@
 const { Sparky, isPublic } = require("../lib");
-const { fancy } = require("./pluginsCore");
+const fancy = require("./pluginsCore/fancy");
 
 Sparky(
     {

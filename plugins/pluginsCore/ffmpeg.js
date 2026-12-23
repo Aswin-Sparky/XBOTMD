@@ -49,7 +49,8 @@ if (RESOLVED_FFMPEG_PATH) {
 }
 
 // Process-wide ffmpeg concurrency and timeout guard (caps parallel mux/encode jobs)
-const FFMPEG_CONCURRENCY = Math.max(1, parseInt(process.env.FFMPEG_CONCURRENCY || "2", 10) || 2);
+const { getFfmpegConcurrency } = require("../../lib/profile");
+const FFMPEG_CONCURRENCY = getFfmpegConcurrency();
 const FFMPEG_TIMEOUT_S = Math.max(30, parseInt(process.env.FFMPEG_TIMEOUT || "600", 10) || 600);
 
 (function limitFfmpeg() {
@@ -69,6 +70,7 @@ const FFMPEG_TIMEOUT_S = Math.max(30, parseInt(process.env.FFMPEG_TIMEOUT || "60
   };
 
   proto.run = proto.exec = proto.execute = function (...args) {
+    startTempSweeper();
     if (!this.options.timeout) this.options.timeout = FFMPEG_TIMEOUT_S;
     let released = false;
     const release = () => {
@@ -119,6 +121,7 @@ function uniqueTempPath(name) {
 }
 
 async function createTmpFile(fileBuffer, extension) {
+  startTempSweeper();
   const tmpFilePath = path.join(
     os.tmpdir(),
     `tempfile-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${extension}`
@@ -150,6 +153,7 @@ async function withTempFiles(fn) {
 }
 
 function runFfmpeg(command, output) {
+  startTempSweeper();
   return new Promise((resolve, reject) => {
     command
       .on("end", () => resolve(output))
@@ -159,6 +163,7 @@ function runFfmpeg(command, output) {
 }
 
 function execBin(bin, args = []) {
+  startTempSweeper();
   const targetBin =
     bin === "ffmpeg" && RESOLVED_FFMPEG_PATH ? RESOLVED_FFMPEG_PATH : bin;
   return new Promise((resolve, reject) => {
@@ -198,7 +203,13 @@ function startTempSweeper() {
   tempSweepTimer = setInterval(() => sweepTempDir().catch(() => {}), 15 * 60 * 1000);
   tempSweepTimer.unref?.();
 }
-startTempSweeper();
+
+function stopTempSweeper() {
+  if (tempSweepTimer) {
+    clearInterval(tempSweepTimer);
+    tempSweepTimer = null;
+  }
+}
 
 module.exports = {
   ffmpeg,
@@ -215,4 +226,5 @@ module.exports = {
   execBin,
   sweepTempDir,
   startTempSweeper,
+  stopTempSweeper,
 };
